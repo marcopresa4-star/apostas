@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { Crest } from "@/components/ui";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { removeWatchedMatch } from "@/app/(app)/actions";
@@ -74,7 +75,7 @@ function PressureChart({ shots, home, away }: { shots: XgShot[]; home: string; a
               </text>
               {(r.home.goals > 0 || r.away.goals > 0) && (
                 <text x={cx} y={12} textAnchor="middle" fontSize="11">
-                  ⚽{r.home.goals + r.away.goals > 1 ? r.home.goals + r.away.goals : ""}
+                  ●{r.home.goals + r.away.goals > 1 ? r.home.goals + r.away.goals : ""}
                 </text>
               )}
               {(r.home.shots > 0 || r.away.shots > 0) && (
@@ -261,7 +262,8 @@ function GoalAlert({
     <div className={`border-b border-white/[0.07] px-4 py-3 ${hot ? "bg-red-950/30" : ""}`}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-neutral-300">
-          {hot ? `🔥 Alerta de golo (${hotSide})` : "⚽ Quem marca"}
+          <Icon name={hot ? "flame" : "ball"} className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />
+          {hot ? `Alerta de golo (${hotSide})` : "Quem marca"}
         </p>
         <button
           type="button"
@@ -269,7 +271,7 @@ function GoalAlert({
           title={muted ? "Ligar alertas deste jogo" : "Calar este jogo (os outros continuam)"}
           className={`text-xs transition ${muted ? "text-neutral-600 hover:text-neutral-400" : "text-emerald-300 hover:text-emerald-200"}`}
         >
-          {muted ? "🔕" : "🔔"}
+          <Icon name={muted ? "bellOff" : "bell"} className="h-4 w-4" />
         </button>
       </div>
       {(
@@ -493,7 +495,7 @@ function Lineups({
                 {p.num !== null && <span className="mr-1 text-neutral-600">{p.num}</span>}
                 {p.name}
                 {p.captain && <span className="ml-1 text-[10px] text-emerald-400">C</span>}
-                {p.goals > 0 && <span className="ml-1 text-[10px]">⚽{p.goals > 1 ? p.goals : ""}</span>}
+                {p.goals > 0 && <span className="ml-1 text-[10px]"><Icon name="ball" className="inline-block h-3 w-3" />{p.goals > 1 ? p.goals : ""}</span>}
               </span>
               {p.xg >= 0.15 && (
                 <span className="shrink-0 text-[10px] text-neutral-500">xG {p.xg.toFixed(2).replace(".", ",")}</span>
@@ -1145,7 +1147,7 @@ export default function SofaScoreWidget({
         <div className="flex min-w-0 items-center justify-end gap-2.5">
           <p className="min-w-0 truncate text-right text-base font-bold text-sky-200 sm:text-lg">
             {homeName}
-            {state && state.reds.home > 0 && <span aria-label={`${state.reds.home} vermelho`} className="ml-1 text-xs">🟥</span>}
+            {state && state.reds.home > 0 && <span aria-label={`${state.reds.home} vermelho`} className="card-mark card-mark-red ml-1" />}
           </p>
           <Crest name={homeName} size={38} teamId={state?.homeId} />
         </div>
@@ -1166,7 +1168,7 @@ export default function SofaScoreWidget({
         <div className="flex min-w-0 items-center gap-2.5">
           <Crest name={awayName} size={38} teamId={state?.awayId} />
           <p className="min-w-0 flex-1 truncate text-base font-bold text-red-200 sm:text-lg">
-            {state && state.reds.away > 0 && <span aria-label={`${state.reds.away} vermelho`} className="mr-1 text-xs">🟥</span>}
+            {state && state.reds.away > 0 && <span aria-label={`${state.reds.away} vermelho`} className="card-mark card-mark-red mr-1" />}
             {awayName}
           </p>
           {phase && (
@@ -1287,7 +1289,7 @@ export default function SofaScoreWidget({
             }}
             className="text-[11px] font-medium text-neutral-500 hover:text-neutral-300 hover:underline"
           >
-            🗺 Mostrar mapa
+            <Icon name="map" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Mostrar mapa
           </button>
         </div>
       )}

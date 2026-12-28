@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Crest, FormDots } from "./ui";
 import { formAverages, formRows, formTags, resultOf, type FormRow } from "@/lib/recentForm";
 import type { PlayedMatch } from "@/lib/footballModel";
 
@@ -26,7 +27,14 @@ export function TeamForm({ team, matches }: { team: string; matches: PlayedMatch
   return (
     <div className="min-w-0 glass p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="truncate text-sm font-semibold text-neutral-100">{team}</p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Crest name={team} size={32} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-neutral-100">{team}</p>
+            {/* rows come newest first; the marks read left to right in time */}
+            <FormDots results={rows.slice(0, 5).map((r) => resultOf(r.gf, r.ga)).reverse()} />
+          </div>
+        </div>
         <div className="flex shrink-0 gap-1 rounded-lg bg-white/[0.03] p-0.5">
           {tabs.map((t) => (
             <button
@@ -43,17 +51,17 @@ export function TeamForm({ team, matches }: { team: string; matches: PlayedMatch
         </div>
       </div>
       {avg ? (
-        <div className="mb-3 grid grid-cols-3 text-center">
-          <div>
-            <p className="text-base font-semibold tabular-nums text-neutral-100">{comma2(avg.scored)}</p>
+        <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+          <div className="stat-box">
+            <p className="font-display text-xl font-bold tabular-nums text-neutral-100">{comma2(avg.scored)}</p>
             <p className="text-[10px] text-neutral-500">Média marcados</p>
           </div>
-          <div>
-            <p className="text-base font-semibold tabular-nums text-neutral-100">{comma2(avg.conceded)}</p>
+          <div className="stat-box">
+            <p className="font-display text-xl font-bold tabular-nums text-neutral-100">{comma2(avg.conceded)}</p>
             <p className="text-[10px] text-neutral-500">Média sofridos</p>
           </div>
-          <div>
-            <p className="text-base font-semibold tabular-nums text-neutral-100">{(avg.over * 100).toFixed(1).replace(".", ",")}%</p>
+          <div className="stat-box">
+            <p className="font-display text-xl font-bold tabular-nums text-neutral-100">{(avg.over * 100).toFixed(1).replace(".", ",")}%</p>
             <p className="text-[10px] text-neutral-500">Taxa over 2.5</p>
           </div>
         </div>

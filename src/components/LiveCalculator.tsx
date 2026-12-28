@@ -1035,7 +1035,7 @@ function Calculator({
               {homeName} – {awayName}
             </p>
             <div className="mt-2 flex items-center justify-center gap-2 text-xs text-neutral-400">
-              <span aria-hidden>🟥</span>
+              <span aria-hidden className="card-mark card-mark-red" />
               <button type="button" className={button} onClick={() => step(setRedsHome, rH, -1, 0, 5)} aria-label={`Menos um vermelho ${homeName}`}>
                 −
               </button>

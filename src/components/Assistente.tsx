@@ -206,13 +206,13 @@ export default function Assistente() {
   };
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex flex-col items-end">
+    <div className="fixed top-1.5 right-4 z-50 flex flex-col items-end lg:top-4">
       <button
         type="button"
         onClick={() => setAberto((a) => !a)}
         aria-label="Assistente"
         aria-expanded={aberto}
-        className="logo-pulse flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/50 bg-gradient-to-br from-emerald-500/30 to-sky-500/20 text-lg text-emerald-100 shadow-lg shadow-black/50 backdrop-blur-md transition hover:scale-110 hover:border-emerald-300"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 shadow-lg text-lg text-white shadow-lg shadow-black/50 backdrop-blur-md transition hover:scale-110 hover:border-emerald-300"
       >
         {aberto ? "✕" : "◔"}
       </button>

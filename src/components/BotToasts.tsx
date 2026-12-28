@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -135,7 +136,7 @@ export default function BotToasts() {
           className={`pointer-events-auto rounded-xl border ${border} bg-white/[0.03]/95 px-3 py-2.5 text-xs shadow-2xl backdrop-blur`}
         >
           <div className="flex items-start justify-between gap-2">
-            <p className={`font-semibold ${title}`}>🤖 {t.bot}</p>
+            <p className={`font-semibold ${title}`}><Icon name="bot" className="mr-1 inline-block h-4 w-4 align-[-0.15em]" />{t.bot}</p>
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}

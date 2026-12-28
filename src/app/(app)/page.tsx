@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { createClient } from "@/lib/supabase/server";
 import LiveWidgetsPanel from "@/components/LiveWidgetsPanel";
 import UnfavButton from "@/components/UnfavButton";
+import SectionIndex from "@/components/SectionIndex";
 import HomeHero from "@/components/HomeHero";
 
 // The Dashboard is only the live board now: games you added to follow (their
@@ -35,11 +36,11 @@ export default async function DashboardPage() {
       <LiveWidgetsPanel watched={watchedMatches ?? []} />
 
       {(favs ?? []).length > 0 && (
-        <div className="glass mb-4 max-w-4xl p-4">
+        <div className="glass mt-4 p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
             A seguir ★ · afixam sozinhos no Ao vivo ao apito
           </p>
-          <div className="space-y-1.5">
+          <div className="grid gap-2 lg:grid-cols-2">
             {(favs ?? []).map((f) => {
               const g = f as { event_id?: unknown; home?: unknown; away?: unknown; tournament?: unknown };
               if (typeof g.event_id !== "number") return null;
@@ -61,6 +62,8 @@ export default async function DashboardPage() {
           </div>
         </div>
       )}
+
+      <SectionIndex />
     </div>
   );
 }

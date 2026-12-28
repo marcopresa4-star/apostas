@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { ProbBar } from "./ui";
+import { Crest, ProbBar } from "./ui";
 import OddChecker, { type OddMarket } from "./OddChecker";
 import CalibrationLogger from "./CalibrationLogger";
 import MultipleBuilder from "./MultipleBuilder";
@@ -96,12 +96,18 @@ function rowFair(row: Row): number {
 }
 
 function MarketTable({ title, rows }: { title: string; rows: Row[] }) {
+  const top = Math.max(...rows.map((r) => r.p));
   return (
     <div className={CARD}>
       <h3 className="mb-2 text-sm font-semibold text-neutral-300">{title}</h3>
       <div className="space-y-1.5 text-sm">
         {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between gap-2">
+          <div
+            key={row.label}
+            className="market-row"
+            data-top={rows.length > 1 && row.p === top}
+            style={{ "--p": `${Math.round(row.p * 100)}%` } as React.CSSProperties}
+          >
             <span className="min-w-0 truncate text-neutral-200">
               {row.label}
               {row.push !== undefined && row.push >= 0.005 && (
@@ -171,7 +177,7 @@ function ResultChip({ game, name }: { game: TeamGame; name: string }) {
     <span className="group relative">
       <span
         tabIndex={0}
-        className={`flex h-7 min-w-7 cursor-help items-center justify-center rounded-md px-1.5 text-xs font-bold outline-none ring-white/60 focus-visible:ring-2 ${CHIP[game.result]}`}
+        className={`flex h-7 min-w-7 cursor-help items-center justify-center rounded-full px-1.5 text-xs font-bold outline-none ring-white/60 focus-visible:ring-2 ${CHIP[game.result]}`}
       >
         {game.result}
       </span>
@@ -224,7 +230,10 @@ function TeamCard({
       <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
         {role} · {season}
       </p>
-      <h3 className="mb-2 text-base font-semibold text-neutral-100">{name}</h3>
+      <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-neutral-100">
+        <Crest name={name} size={32} />
+        <span className="min-w-0 truncate">{name}</span>
+      </h3>
 
       <div className="flex flex-wrap gap-1.5">
         {last5.length === 0 && pending.length === 0 && (
@@ -235,7 +244,7 @@ function TeamCard({
           <span key={`pending-${f.date}-${f.team1}`} className="group relative">
             <span
               tabIndex={0}
-              className="flex h-7 min-w-7 cursor-help items-center justify-center rounded-md border border-dashed border-neutral-500 px-1.5 text-xs font-bold text-neutral-300 outline-none ring-white/60 focus-visible:ring-2"
+              className="flex h-7 min-w-7 cursor-help items-center justify-center rounded-full border border-dashed border-neutral-500 px-1.5 text-xs font-bold text-neutral-300 outline-none ring-white/60 focus-visible:ring-2"
             >
               ?
             </span>
@@ -1845,6 +1854,28 @@ export default function MatchupReport({
 
   return (
     <div className="tabular-nums" data-wide>
+      <div className="match-head glass-strong">
+        <p className="match-league">{leagueLabel}</p>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <Crest name={home} size={56} />
+            <p className="max-w-full truncate font-display text-base font-bold text-neutral-100 sm:text-xl">{home}</p>
+          </div>
+          <span className="match-vs">VS</span>
+          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <Crest name={away} size={56} />
+            <p className="max-w-full truncate font-display text-base font-bold text-neutral-100 sm:text-xl">{away}</p>
+          </div>
+        </div>
+        <ProbBar
+          className="mx-auto mt-4 max-w-2xl"
+          slices={[
+            { label: "Casa", value: prediction.fullTime.home, color: "bg-emerald-500", text: "text-emerald-300" },
+            { label: "Empate", value: prediction.fullTime.draw, color: "bg-neutral-500", text: "text-neutral-300" },
+            { label: "Fora", value: prediction.fullTime.away, color: "bg-sky-500", text: "text-sky-300" },
+          ]}
+        />
+      </div>
       <ReportTabs ficha={ficha} previsao={previsao} />
     </div>
   );

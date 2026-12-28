@@ -1,9 +1,9 @@
-import { Sparkline } from "./ui";
+import { Crest, Sparkline } from "./ui";
 import type { Rating } from "@/lib/standings";
 import type { FormGame, StandingRow } from "@/lib/standings";
 
 const num = (n: number) => n.toFixed(2).replace(".", ",");
-const CHIP = { V: "bg-emerald-600", E: "bg-neutral-600", D: "bg-red-600" } as const;
+const CHIP = { V: "form-dot-v", E: "form-dot-e", D: "form-dot-d" } as const;
 
 // Attack above 1 is good, defence below 1 is good (it is what the team concedes).
 const attackColor = (a: number) => (a >= 1.1 ? "text-emerald-400" : a <= 0.9 ? "text-red-400" : "text-neutral-300");
@@ -26,7 +26,7 @@ function FormChip({ game, team, below }: { game: FormGame; team: string; below: 
     <span className="group relative">
       <span
         tabIndex={0}
-        className={`flex h-5 w-5 cursor-help items-center justify-center rounded text-[10px] font-bold text-white outline-none ring-white/60 focus-visible:ring-2 ${CHIP[game.result]}`}
+        className={`form-dot cursor-help outline-none ${CHIP[game.result]}`}
       >
         {game.result}
       </span>
@@ -110,7 +110,10 @@ export default function StandingsTable({
                   {i + 1}
                 </span>
               </td>
-              <td className="px-2 py-2 font-medium text-neutral-100">
+              <td className="whitespace-nowrap px-2 py-2 font-medium text-neutral-100">
+                <span className="mr-2 inline-block align-middle">
+                  <Crest name={s.team} size={24} />
+                </span>
                 {s.team}
                 {side && (
                   <span

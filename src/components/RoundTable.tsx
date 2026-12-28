@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Crest } from "./ui";
 import { formatOdd } from "@/lib/multiples";
 import type { Fixture, PlayedMatch, Prediction } from "@/lib/footballModel";
 import { pickWhy, type Pick } from "@/lib/recommendation";
@@ -54,10 +55,15 @@ export default function RoundTable({
                 </p>
                 <Link
                   href={`/estatisticas?${new URLSearchParams({ liga, casa: f.team1, fora: f.team2, ...(fonte === "sofa" ? { fonte: "sofa" } : {}) })}`}
-                  className="font-medium text-neutral-100 hover:text-emerald-300 hover:underline"
+                  className="mt-1 flex flex-col gap-1.5 font-medium text-neutral-100 hover:text-emerald-300"
                   title="Abrir a comparação destas equipas"
                 >
-                  {f.team1} <span className="text-neutral-500">vs</span> {f.team2}
+                  {[f.team1, f.team2].map((team) => (
+                    <span key={team} className="flex items-center gap-2">
+                      <Crest name={team} size={22} />
+                      {team}
+                    </span>
+                  ))}
                 </Link>
               </td>
 
@@ -75,16 +81,20 @@ export default function RoundTable({
               {status === "upcoming" && p && (
                 <>
                   <td className="px-3 py-2.5">
-                    <div className="flex h-2 w-40 overflow-hidden rounded-full bg-neutral-800">
-                      <div className="bg-emerald-500" style={{ width: `${p.fullTime.home * 100}%` }} />
-                      <div className="bg-neutral-500" style={{ width: `${p.fullTime.draw * 100}%` }} />
-                      <div className="bg-sky-500" style={{ width: `${p.fullTime.away * 100}%` }} />
+                    <div className="odds-split">
+                      {(
+                        [
+                          ["1", p.fullTime.home],
+                          ["X", p.fullTime.draw],
+                          ["2", p.fullTime.away],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <span key={label} data-top={value === Math.max(p.fullTime.home, p.fullTime.draw, p.fullTime.away)}>
+                          <small>{label}</small>
+                          <b>{pct(value)}</b>
+                        </span>
+                      ))}
                     </div>
-                    <p className="mt-1 text-xs text-neutral-300">
-                      <span className="text-emerald-400">{pct(p.fullTime.home)}</span> ·{" "}
-                      <span className="text-neutral-400">{pct(p.fullTime.draw)}</span> ·{" "}
-                      <span className="text-sky-400">{pct(p.fullTime.away)}</span>
-                    </p>
                   </td>
                   <td className="px-3 py-2.5 text-right text-xs text-neutral-300">
                     {dot(p.lambdaHome)} – {dot(p.lambdaAway)}
@@ -93,7 +103,7 @@ export default function RoundTable({
                   <td className="px-3 py-2.5 text-right text-xs text-neutral-300">{pct(p.bothScore)}</td>
                   <td className="px-3 py-2.5">
                     {pick ? (
-                      <>
+                      <div className="pick-box">
                         <p className="text-xs font-medium text-neutral-100">
                           {pick.label}
                           {fragile && (
@@ -113,7 +123,7 @@ export default function RoundTable({
                             Porquê: {pickWhy(pick, { matches, home: f.team1, away: f.team2, prediction: p })}
                           </p>
                         )}
-                      </>
+                      </div>
                     ) : (
                       <span className="text-xs text-neutral-600">—</span>
                     )}

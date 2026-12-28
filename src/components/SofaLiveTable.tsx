@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -296,12 +297,12 @@ function CardBits({
     <span className="flex shrink-0 gap-0.5 text-[10px] leading-none" title={home ? "Cartões da casa" : "Cartões de fora"}>
       {y !== null && y > 0 && (
         <span className="tabular-nums text-amber-300">
-          {y > 1 ? `🟨${y}` : "🟨"}
+          <span className="card-mark card-mark-yellow" aria-label="amarelos" />{y > 1 ? y : ""}
         </span>
       )}
       {r !== null && r > 0 && (
         <span className="tabular-nums text-red-400">
-          {r > 1 ? `🟥${r}` : "🟥"}
+          <span className="card-mark card-mark-red" aria-label="vermelhos" />{r > 1 ? r : ""}
         </span>
       )}
     </span>
@@ -540,7 +541,7 @@ export default function SofaLiveTable({
         title={full ? `Máximo de ${FEED_MAX} jogos em Em direto` : "Passar para Em direto"}
         className={`${extra} text-sky-300 hover:underline disabled:opacity-50`}
       >
-        {feedPending === game.id ? "…" : "📡 Em direto"}
+        {feedPending === game.id ? "…" : <><Icon name="broadcast" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Em direto</>}
       </button>
     );
   };
@@ -626,7 +627,7 @@ export default function SofaLiveTable({
             title={isPinned ? "Desafixar do topo" : "Afixar no topo"}
             className={`text-sm transition ${isPinned ? "text-emerald-400" : "text-neutral-700 hover:text-neutral-400"}`}
           >
-            📌
+            <Icon name="pin" className="h-4 w-4" />
           </button>
         </td>
         <td className="px-4 py-3 whitespace-nowrap">
@@ -820,7 +821,7 @@ export default function SofaLiveTable({
                         title={pinned.has(String(g.id)) ? "Desafixar" : autoSet.has(String(g.id)) ? "Afixar também manualmente" : "Afixar no topo"}
                         className={`text-sm transition ${pinned.has(String(g.id)) ? "text-emerald-400 hover:text-neutral-400" : "text-neutral-700 hover:text-neutral-400"}`}
                       >
-                        📌
+                        <Icon name="pin" className="h-4 w-4" />
                       </button>
                     </span>
                   </div>

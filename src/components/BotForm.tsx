@@ -1,5 +1,6 @@
 "use client";
 
+import Icon, { type IconName } from "@/components/Icon";
 import { useRef, useState } from "react";
 import type {
   AvgRule,
@@ -35,19 +36,19 @@ type PreRuleDraft = PregameRow;
 
 const TEMPLATES: { label: string; fill: () => Partial<Draft> }[] = [
   {
-    label: "⚡ Over 2.5 agressivo",
+    label: "Over 2.5 agressivo",
     fill: () => ({ name: "Over25", minute_from: 60, score: "total2plus", market: "mais1", stats: { pressure_recent: 5 } }),
   },
   {
-    label: "🚩 Cantos casa pressão",
+    label: "Cantos casa pressão",
     fill: () => ({ name: "CantosCasa", minute_from: 30, score: "draw", market: "home", stats: { corners_home: 4, shots_home: 6 } }),
   },
   {
-    label: "🥅 Ambas marcam",
+    label: "Ambas marcam",
     fill: () => ({ name: "BTTS", minute_from: 55, score: "total1", market: "btts", stats: { shots_total: 12 } }),
   },
   {
-    label: "🏆 Vitória casa a segurar",
+    label: "Vitória casa a segurar",
     fill: () => ({ name: "CasaSegura", minute_from: 70, score: "home_ahead", market: "home" }),
   },
 ];
@@ -191,11 +192,11 @@ const isCustomGoal = (cmp: GoalCmp, v: number): boolean =>
   cmp !== "any" && goalPresetLabel(cmp, v) === null;
 
 // Sidebar summary row (the mock's «Resumo»): icon + quiet label + bold value.
-function ResumoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+function ResumoRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
       <span className="flex min-w-0 items-center gap-2 text-xs text-neutral-400">
-        <span aria-hidden>{icon}</span>
+        <Icon name={icon} className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">{label}</span>
       </span>
       <span className="shrink-0 text-right text-xs font-semibold text-neutral-100">{value}</span>
@@ -657,7 +658,7 @@ export default function BotForm({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-neutral-100">🤖 {initial ? "Editar bot" : "Criar novo bot"}</h2>
+            <h2 className="text-lg font-semibold text-neutral-100"><Icon name="bot" className="mr-2 inline-block h-5 w-5 align-[-0.2em]" />{initial ? "Editar bot" : "Criar novo bot"}</h2>
             <p className="text-xs text-neutral-500">
               Define o mercado, quando vigiar e o que tem de acontecer. O servidor verifica todos os minutos.
             </p>
@@ -691,7 +692,7 @@ export default function BotForm({
           </div>
 
           <div className="mt-1 card-row rounded-xl p-4">
-            <p className="mb-2 text-sm font-medium text-neutral-200">🎯 Mercado a alertar</p>
+            <p className="mb-2 text-sm font-medium text-neutral-200"><Icon name="target" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Mercado a alertar</p>
             <select value={d.market} onChange={(e) => set("market", e.target.value as BotMarket)} className={field}>
               {BOT_MARKETS.map((m) => (
                 <option key={m.key} value={m.key}>
@@ -703,7 +704,7 @@ export default function BotForm({
 
           <div className="mt-3 space-y-2 card-row rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-neutral-200">🎲 Odd mínima ao vivo</p>
+              <p className="text-sm font-medium text-neutral-200"><Icon name="dice" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Odd mínima ao vivo</p>
               <span className="text-base font-bold tabular-nums text-amber-300">{d.min_odd.toFixed(2)}</span>
             </div>
             <p className="text-xs text-neutral-400">Só alerta se a odd estiver acima de</p>
@@ -731,7 +732,7 @@ export default function BotForm({
               className="btn-soft flex w-full cursor-pointer items-center justify-between rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-left text-sm text-neutral-100 outline-none hover:border-white/[0.18]"
             >
               <span>
-                🏆{" "}
+                <Icon name="trophy" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />
                 {d.leagues.length === 0 ? (
                   <span className="text-neutral-300">Todas as ligas ({leagues.length})</span>
                 ) : (
@@ -1200,7 +1201,7 @@ export default function BotForm({
                 <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${!d.silent ? "left-[18px]" : "left-0.5"}`} />
               </button>
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-neutral-100">🔔 Notificação do browser</p>
+                <p className="text-[13px] font-semibold text-neutral-100"><Icon name="bell" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Notificação do browser</p>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
                   {d.silent
                     ? "Desligada (modo silencioso): o alerta fica registado na lista, sem notificação. Bom para testar um bot novo sem spam."
@@ -1219,7 +1220,7 @@ export default function BotForm({
                 <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${d.refire ? "left-[18px]" : "left-0.5"}`} />
               </button>
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-neutral-100">🔁 Re-disparo no mesmo jogo</p>
+                <p className="text-[13px] font-semibold text-neutral-100"><Icon name="repeat" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Re-disparo no mesmo jogo</p>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
                   {d.refire
                     ? "Ligado: pode disparar mais de uma vez no mesmo jogo, desde que as condições voltem a acontecer."
@@ -1239,7 +1240,7 @@ export default function BotForm({
         <aside className="space-y-4 lg:sticky lg:top-6">
           <div className="space-y-1.5 card-row rounded-xl p-4">
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Preview do alerta</p>
-            <p className="font-mono text-sm font-bold text-emerald-400">🤖 ALERTA {d.name || "MeuBot"}</p>
+            <p className="font-mono text-sm font-bold text-emerald-400"><Icon name="bot" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />ALERTA {d.name || "MeuBot"}</p>
             <p className="font-mono text-sm text-neutral-200">
               {marketLabel.toUpperCase()} · Porto 1–0 Benfica · 44'
             </p>
@@ -1250,19 +1251,19 @@ export default function BotForm({
 
           <div className="space-y-0.5 card-row rounded-xl p-4">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Resumo</p>
-            <ResumoRow icon="🎯" label="Mercado" value={marketLabel} />
-            <ResumoRow icon="📈" label="Odd mínima" value={d.min_odd > 1 ? d.min_odd.toFixed(2) : "Sem filtro"} />
-            <ResumoRow icon="🏆" label="Competições" value={resumoCompeticoes} />
-            <ResumoRow icon="⏱" label="Minutos" value={`${d.minute_from}'–${d.minute_to}'`} />
-            <ResumoRow icon="⚽" label="Marcador" value={scoreLabel} />
-            <ResumoRow icon="📊" label="Antes do jogo" value={preResumo} />
-            <ResumoRow icon="⚡" label="Ao vivo" value={resumoAoVivo} />
-            <ResumoRow icon="🔔" label="Aviso" value={d.silent ? "Só na lista" : "Notificação"} />
+            <ResumoRow icon="target" label="Mercado" value={marketLabel} />
+            <ResumoRow icon="trend" label="Odd mínima" value={d.min_odd > 1 ? d.min_odd.toFixed(2) : "Sem filtro"} />
+            <ResumoRow icon="trophy" label="Competições" value={resumoCompeticoes} />
+            <ResumoRow icon="clock" label="Minutos" value={`${d.minute_from}'–${d.minute_to}'`} />
+            <ResumoRow icon="ball" label="Marcador" value={scoreLabel} />
+            <ResumoRow icon="chart" label="Antes do jogo" value={preResumo} />
+            <ResumoRow icon="bolt" label="Ao vivo" value={resumoAoVivo} />
+            <ResumoRow icon="bell" label="Aviso" value={d.silent ? "Só na lista" : "Notificação"} />
           </div>
 
           <div className="space-y-2 card-row rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-neutral-200">🧪 Backtest</p>
+              <p className="text-sm font-medium text-neutral-200"><Icon name="flask" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Backtest</p>
               <button
                 type="button"
                 onClick={runBacktest}

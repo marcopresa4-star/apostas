@@ -34,7 +34,7 @@ export default async function FeedPage() {
       <h1 className="hero-title mb-3"><Icon name="broadcast" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Em direto</span><span className="hero-underline" /></h1>
       <p className="mb-4 max-w-4xl text-sm text-neutral-500">
         Os teus jogos com gráfico de evolução, resultado e minuto. Adiciona antes do apito inicial — ou envia um jogo
-        do Ao vivo agora com o botão <span className="text-sky-300">📡 Em direto</span> — a captura começa sozinha e
+        do Ao vivo agora com o botão <span className="text-sky-300"><Icon name="broadcast" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Em direto</span> — a captura começa sozinha e
         corre em qualquer página do site (de browser fechado nada corre).
       </p>
       <FeedAdd count={rows.length} />

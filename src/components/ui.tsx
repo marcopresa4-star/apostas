@@ -273,3 +273,18 @@ export function Flash({ value, children, className = "" }: { value: number; chil
     </span>
   );
 }
+
+const DOT = { V: "form-dot form-dot-v", E: "form-dot form-dot-e", D: "form-dot form-dot-d" } as const;
+
+// Results as round marks, oldest on the left.
+export function FormDots({ results }: { results: ("V" | "E" | "D")[] }) {
+  return (
+    <span className="inline-flex gap-1">
+      {results.map((r, i) => (
+        <span key={i} className={DOT[r]}>
+          {r}
+        </span>
+      ))}
+    </span>
+  );
+}

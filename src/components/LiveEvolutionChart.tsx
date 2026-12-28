@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import { CHART } from "@/lib/chartTheme";
 
@@ -575,7 +576,7 @@ export default function LiveEvolutionChart({
                 )}
                 {goals.some((gl) => gl.minute === hov.minute) && (
                   <p className="text-[11px] text-neutral-200">
-                    ⚽ Golo — {goals.find((gl) => gl.minute === hov.minute)?.home ? homeName : awayName}, ~{hov.minute}&apos;
+                    <Icon name="ball" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Golo — {goals.find((gl) => gl.minute === hov.minute)?.home ? homeName : awayName}, ~{hov.minute}&apos;
                   </p>
                 )}
               </div>
@@ -585,7 +586,7 @@ export default function LiveEvolutionChart({
             <div className="mt-2 flex flex-wrap gap-1.5">
               {goals.map((gl, i) => (
                 <span key={i} className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[11px] text-neutral-300">
-                  ⚽ {gl.minute}&apos; ({gl.home ? homeName : awayName})
+                  <Icon name="ball" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{gl.minute}&apos; ({gl.home ? homeName : awayName})
                 </span>
               ))}
             </div>

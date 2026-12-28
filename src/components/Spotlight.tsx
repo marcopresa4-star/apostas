@@ -11,7 +11,7 @@ function hydrated(el: Element): boolean {
 }
 
 // Feeds the cursor position (relative to the hovered tile) into --mx/--my so
-// the CSS can paint a soft light that follows the mouse. Only .tile paints it
+// the CSS can paint a soft light that follows the mouse. Only the card classes paint it
 // (globals.css), so nothing else is touched.
 export default function Spotlight() {
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function Spotlight() {
     const onMove = (e: PointerEvent): void => {
       const target = e.target;
       if (!(target instanceof Element)) return;
-      const card = target.closest<HTMLElement>(".tile");
+      const card = target.closest<HTMLElement>(".tile, .shortcut, .index-card, .glass, .home-banner");
       if (!card) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { signOut } from "@/app/(app)/actions";
 import Icon from "@/components/Icon";
+import Logo from "@/components/Logo";
 import { useHtmlAttr } from "@/components/ui";
 import { NAV_GROUPS } from "@/lib/nav";
 import { toggleNavMode, toggleTheme } from "@/lib/prefs";
@@ -12,6 +13,39 @@ import { toggleNavMode, toggleTheme } from "@/lib/prefs";
 // Every link is a leaf (no sub-routes), so an exact match is enough and avoids
 // lighting "/estatisticas" on its sibling pages.
 const isActive = (pathname: string, href: string) => pathname === href;
+
+// Folded sidebar groups, remembered between visits.
+const CLOSED_KEY = "apostas:nav-closed";
+const CLOSED_EVENT = "apostas:nav-closed";
+let closedFallback = "[]";
+const readClosed = (): string => {
+  try {
+    return window.localStorage.getItem(CLOSED_KEY) ?? closedFallback;
+  } catch {
+    return closedFallback;
+  }
+};
+const writeClosed = (value: string): void => {
+  closedFallback = value;
+  try {
+    window.localStorage.setItem(CLOSED_KEY, value);
+  } catch {
+    // Private mode: kept only until reload.
+  }
+  window.dispatchEvent(new Event(CLOSED_EVENT));
+};
+const subscribeClosed = (cb: () => void) => {
+  window.addEventListener(CLOSED_EVENT, cb);
+  return () => window.removeEventListener(CLOSED_EVENT, cb);
+};
+const parseClosed = (raw: string): string[] => {
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
 
 export default function Sidebar({
   userEmail,
@@ -23,6 +57,10 @@ export default function Sidebar({
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   const theme = useHtmlAttr("theme");
+  const closed = parseClosed(useSyncExternalStore(subscribeClosed, readClosed, () => "[]"));
+  const toggleGroup = (title: string): void => {
+    writeClosed(JSON.stringify(closed.includes(title) ? closed.filter((t) => t !== title) : [...closed, title]));
+  };
   // Embedded panels (Vista Dinâmica iframes) drop the whole chrome: the
   // top-level tab owns navigation and the session. Server snapshot is false so
   // hydration matches.
@@ -53,18 +91,43 @@ export default function Sidebar({
     };
   }, []);
 
+  const navRef = useRef<HTMLElement>(null);
+  const glide = useRef<HTMLSpanElement>(null);
+  // Written straight to the DOM: it follows layout (page, folded groups, rail),
+  // not React state. The observer covers every way the list can change height.
+  useEffect(() => {
+    const nav = navRef.current;
+    const pill = glide.current;
+    if (!nav || !pill) return;
+    const place = (): void => {
+      const link = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!link || link.offsetHeight === 0) {
+        pill.style.opacity = "0";
+        return;
+      }
+      pill.style.opacity = "1";
+      pill.style.height = `${link.offsetHeight}px`;
+      pill.style.width = `${link.offsetWidth}px`;
+      pill.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`;
+      pill.style.setProperty("--accent", getComputedStyle(link).getPropertyValue("--accent"));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    for (const child of nav.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [pathname, isAdmin, embed]);
+
   if (!isAdmin || embed) return null;
 
   const initial = (userEmail ?? "?").charAt(0).toUpperCase();
   const light = theme === "light";
-  const natal = theme === "natal";
-  // The button shows what the NEXT click gives: dark → light → natal → dark.
-  const next = light ? { label: "Natal", icon: "tree" as const } : natal ? { label: "Escuro", icon: "moon" as const } : { label: "Claro", icon: "sun" as const };
+  const next = light ? { label: "Escuro", icon: "moon" as const } : { label: "Claro", icon: "sun" as const };
 
   return (
     <>
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.06] bg-[#060a11]/80 px-4 backdrop-blur-2xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.06] bg-[#0e131e]/90 px-4 backdrop-blur-2xl lg:hidden">
         <button
           type="button"
           aria-label="Abrir menu"
@@ -75,8 +138,7 @@ export default function Sidebar({
           <Icon name="menu" />
         </button>
         <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/conde-icon.png" alt="" aria-hidden className="h-8 w-8 rounded-lg object-cover" />
+          <Logo className="h-8 w-8" />
           <span className="title-glow">Conde Analysis</span>
         </Link>
         <button
@@ -98,23 +160,15 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`side fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.07] bg-[#050810]/90 shadow-[20px_0_60px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl transition-[transform,width] duration-300 ease-out lg:translate-x-0 ${
+        className={`side fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.07] side-bg transition-[transform,width] duration-300 ease-out lg:translate-x-0 ${
           drawer ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-sky-400/50 via-transparent to-indigo-400/40" />
-
         <div className="rail-center flex h-16 shrink-0 items-center justify-between px-5">
-          <Link href="/" className="group flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/conde-icon.png"
-              alt=""
-              aria-hidden
-              className="h-11 w-11 shrink-0 rounded-2xl bg-gradient-to-br from-red-500/25 to-emerald-500/15 object-cover ring-1 ring-white/25 transition-transform group-hover:rotate-[-8deg] group-hover:scale-110"
-            />
+          <Link href="/" className="flex items-center gap-3">
+            <Logo className="h-10 w-10 shrink-0" />
             <span className="rail-hide leading-none">
-              <span className="title-glow block font-display text-xl font-bold tracking-tight">Conde Analysis</span>
+              <span className="title-glow block font-display text-lg font-bold tracking-tight">Conde Analysis</span>
             </span>
           </Link>
           <button
@@ -132,7 +186,7 @@ export default function Sidebar({
             type="button"
             onClick={() => window.dispatchEvent(new Event("apostas:palette"))}
             title="Pesquisar (Ctrl/⌘ K)"
-            className="rail-center flex w-full items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-3 py-2 text-left text-[13px] text-neutral-400 hover:border-sky-400/40 hover:text-white"
+            className="rail-center flex w-full items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-3 py-2 text-left text-[13px] text-neutral-400 hover:border-blue-400/40 hover:text-white"
           >
             <Icon name="search" className="h-4 w-4 shrink-0" />
             <span className="rail-hide flex-1">Pesquisar…</span>
@@ -140,54 +194,51 @@ export default function Sidebar({
           </button>
         </div>
 
-        <nav className="hover-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-4 pt-1">
-          {NAV_GROUPS.map((g) => (
-            <div key={g.title}>
-              <p className="rail-hide mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">{g.title}</p>
-              <span aria-hidden className="rail-only mx-3 mb-1.5 block h-px bg-white/10" />
-              <ul className="space-y-0.5">
-                {g.items.map((it) => {
-                  const active = isActive(pathname, it.href);
-                  return (
-                    <li key={it.href}>
-                      <Link
-                        href={it.href}
-                        title={it.label}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => setDrawer(false)}
-                        className={`rail-center group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-[13.5px] font-medium ${
-                          active ? "text-white" : "text-neutral-400 hover:text-white"
-                        }`}
-                      >
-                        {active && (
-                          <>
-                            <span aria-hidden className={`absolute inset-0 bg-gradient-to-r ${g.tone}`} />
-                            <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-sky-300 to-indigo-400 shadow-[0_0_12px_rgba(56,189,248,0.9)]" />
-                          </>
-                        )}
-                        <span aria-hidden className="absolute inset-0 rounded-xl bg-white/0 transition group-hover:bg-white/[0.05]" />
-                        <span
-                          aria-hidden
-                          className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 transition group-hover:scale-110 ${
-                            active ? "bg-white/15 text-sky-200 ring-white/25" : "bg-white/[0.04] ring-white/[0.08]"
-                          }`}
+        <nav ref={navRef} className="hover-scrollbar relative min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4 pt-1">
+          <span ref={glide} aria-hidden className="nav-glide" />
+          {NAV_GROUPS.map((g) => {
+            // The group holding the current page never hides it.
+            const folded = closed.includes(g.title) && !g.items.some((it) => isActive(pathname, it.href));
+            return (
+              <div key={g.title} className="nav-group" data-closed={folded} style={{ "--accent": g.accent } as React.CSSProperties}>
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(g.title)}
+                  aria-expanded={!folded}
+                  className="rail-hide mb-1 flex w-full items-center justify-between rounded-md px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-200"
+                >
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="nav-dot" />
+                    {g.title}
+                  </span>
+                  <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform ${folded ? "-rotate-90" : ""}`} />
+                </button>
+                <span aria-hidden className="rail-only mx-3 mb-1.5 block h-px bg-white/10" />
+                <ul className="space-y-0.5">
+                  {g.items.map((it) => {
+                    const active = isActive(pathname, it.href);
+                    return (
+                      <li key={it.href}>
+                        <Link
+                          href={it.href}
+                          title={it.label}
+                          aria-current={active ? "page" : undefined}
+                          onClick={() => setDrawer(false)}
+                          className="nav-link rail-center"
                         >
-                          <Icon name={it.icon} className="h-[18px] w-[18px]" />
-                          {it.live && (
-                            <span className="absolute -right-0.5 -top-0.5 flex h-2 w-2">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-70" />
-                              <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
-                            </span>
-                          )}
-                        </span>
-                        <span className="rail-hide relative">{it.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+                          <span aria-hidden className="nav-icon">
+                            <Icon name={it.icon} className="h-[18px] w-[18px]" />
+                            {it.live && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500" />}
+                          </span>
+                          <span className="rail-hide">{it.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
 
         <div className="shrink-0 space-y-2 border-t border-white/[0.07] p-3">
@@ -196,7 +247,7 @@ export default function Sidebar({
               type="button"
               onClick={toggleTheme}
               title={`Mudar para tema ${next.label.toLowerCase()}`}
-              className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] text-xs text-neutral-300 hover:border-amber-300/40 hover:text-white"
+              className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] text-xs text-neutral-300 hover:border-blue-400/40 hover:text-white"
             >
               <Icon name={next.icon} className="h-4 w-4" />
               <span className="rail-hide">{next.label}</span>
@@ -205,13 +256,13 @@ export default function Sidebar({
               type="button"
               onClick={toggleNavMode}
               title="Recolher / expandir o menu"
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-neutral-300 hover:border-sky-400/40 hover:text-white lg:flex"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-neutral-300 hover:border-blue-400/40 hover:text-white lg:flex"
             >
               <Icon name="panel" className="h-4 w-4" />
             </button>
           </div>
           <div className="glass-sm rail-center flex items-center gap-3 p-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-sm font-bold text-white ring-2 ring-white/20">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
               {initial}
             </span>
             <p className="rail-hide min-w-0 flex-1 truncate text-xs text-neutral-300" title={userEmail ?? ""}>

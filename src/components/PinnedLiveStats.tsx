@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import type { MomentumPoint } from "./SofaScoreWidget";
 import { parseStatRows } from "./LiveEvolutionChart";
@@ -117,10 +118,10 @@ function MomentumBars({
           {away}
         </button>
         <button type="button" onClick={() => setShowGoals((v) => !v)} className={toggle(showGoals)} title="Marcadores de golo">
-          ⚽ Golos
+          <Icon name="ball" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Golos
         </button>
         <button type="button" onClick={() => setShowCards((v) => !v)} className={toggle(showCards)} title="Marcadores de cartão">
-          🟨 Cartões
+          <span className="card-mark card-mark-yellow mr-1" aria-hidden />Cartões
         </button>
         {shots.some((s) => !s.goal) && (
           <button type="button" onClick={() => setShowShots((v) => !v)} className={toggle(showShots)} title="Remates no minuto em que aconteceram">
@@ -161,17 +162,13 @@ function MomentumBars({
         {goals.map((g, i) => (
           <g key={`g${i}`}>
             <title>{`${g.minute}' — ${g.text}`}</title>
-            <text x={x(g.minute)} y={g.home ? 20 : H - 20} textAnchor="middle" fontSize="11">
-              ⚽
-            </text>
+            <circle cx={x(g.minute)} cy={g.home ? 16 : H - 24} r="4.5" fill="var(--color-neutral-100)" stroke="#34d399" strokeWidth="2" />
           </g>
         ))}
         {cards.map((c, i) => (
           <g key={`c${i}`}>
             <title>{`${c.minute}' — ${c.text}`}</title>
-            <text x={x(c.minute)} y={c.home ? 32 : H - 32} textAnchor="middle" fontSize="11">
-              {c.kind === "red" ? "🟥" : "🟨"}
-            </text>
+            <rect x={x(c.minute) - 3} y={c.home ? 24 : H - 40} width="6" height="9" rx="1" fill={c.kind === "red" ? "#ef4444" : "#facc15"} />
           </g>
         ))}
       </svg>
@@ -278,7 +275,7 @@ function MatchContext({
         </span>
       )}
       <span className={pill} title="Cartões vermelhos casa–fora">
-        🟥 <b className="text-neutral-100">{reds.home}–{reds.away}</b>
+        <span className="card-mark card-mark-red mr-1" aria-hidden /><b className="text-neutral-100">{reds.home}–{reds.away}</b>
       </span>
     </div>
   );
@@ -292,7 +289,7 @@ function Lances({ incidents }: { incidents: GameIncident[] }) {
   const row = (r: GameIncident, i: number) => (
     <div key={`${r.minute}-${i}`} className={`flex items-center gap-2 px-3 py-1.5 text-xs ${r.kind === "goal" ? "bg-emerald-500/10" : ""}`}>
       <span className="w-10 shrink-0 tabular-nums text-neutral-500">{r.minute}&apos;</span>
-      <span aria-hidden>{r.kind === "goal" ? "⚽" : r.kind === "red" ? "🟥" : "🟨"}</span>
+      <span aria-hidden>{r.kind === "goal" ? <Icon name="ball" className="h-3.5 w-3.5" /> : <span className={`card-mark card-mark-${r.kind === "red" ? "red" : "yellow"}`} />}</span>
       <span className="min-w-0 flex-1 truncate text-neutral-200">{r.text}</span>
     </div>
   );
@@ -476,16 +473,16 @@ export default function PinnedLiveStats({
       <MomentumBars points={momentum} incidents={incidents} shots={shots} home={homeName} away={awayName} />
       <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
         <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Remates casa–fora">
-          🎯 {pair(shotStats)}
+          <Icon name="target" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{pair(shotStats)}
         </span>
         <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Cantos casa–fora">
-          ⛳ {pair(corners)}
+          <Icon name="flag" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{pair(corners)}
         </span>
         <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Amarelos casa–fora">
-          🟨 {pair(yellows)}
+          <span className="card-mark card-mark-yellow mr-1" aria-hidden />{pair(yellows)}
         </span>
         <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Faltas casa–fora">
-          ⛔ {pair(fouls)}
+          <Icon name="ban" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{pair(fouls)}
         </span>
       </div>
       <Lances incidents={incidents} />

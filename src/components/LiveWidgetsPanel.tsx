@@ -176,7 +176,8 @@ export default function LiveWidgetsPanel({ watched }: { watched: WatchedMatch[] 
               alerts ? "text-emerald-300 hover:text-emerald-200" : "text-neutral-500 hover:text-neutral-300"
             }`}
           >
-            {alerts ? "🔔 Alertas" : "🔕 Alertas"}
+            <Icon name={alerts ? "bell" : "bellOff"} className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />
+            Alertas
           </button>
           {order.length > 0 && (
             <button

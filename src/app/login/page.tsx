@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Logo from "@/components/Logo";
 import { signIn } from "./actions";
 
 const initialState: { error: string | null } = { error: null };
@@ -9,21 +10,13 @@ export default function LoginPage() {
   const [state, formAction, pending] = useActionState(signIn, initialState);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
-      <div aria-hidden className="hero-orb hero-orb-a" />
-      <div aria-hidden className="hero-orb hero-orb-b" />
-      <div className="glass-accent float-slow relative w-full max-w-sm p-8 shadow-2xl shadow-emerald-900/20">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/conde-icon.png"
-          alt=""
-          aria-hidden
-          className="mb-4 h-16 w-16 rounded-2xl bg-gradient-to-br from-red-500/25 to-emerald-500/15 object-cover ring-1 ring-white/20"
-        />
-        <h1 className="hero-title mb-1 text-neutral-100">
+    <div className="flex min-h-screen items-center justify-center px-4">
+      <div className="glass-strong w-full max-w-sm p-8">
+        <Logo className="mx-auto mb-7 h-24 w-24" />
+        <h1 className="mb-1 text-center font-display text-3xl font-extrabold tracking-tight text-neutral-100">
           <span className="title-glow">Conde Analysis</span>
         </h1>
-        <p className="mb-6 text-sm text-neutral-400">
+        <p className="mb-6 text-center text-sm text-neutral-400">
           Inicia sessão para gerir as tuas apostas.
         </p>
 

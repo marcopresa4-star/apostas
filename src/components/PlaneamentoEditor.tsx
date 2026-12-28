@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState } from "react";
 import {
   isHalvesOnly,
@@ -127,7 +128,7 @@ function CriterionRow({
                 c.metric === m ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40" : "bg-neutral-800 text-neutral-400"
               }`}
             >
-              {m === "cantos" ? "🚩" : m === "golos" ? "⚽" : "🟨"} {METRIC_LABEL[m]}
+              <Icon name={m === "cantos" ? "flag" : m === "golos" ? "ball" : "note"} className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{METRIC_LABEL[m]}
             </button>
           ))}
         </div>
@@ -282,7 +283,7 @@ export default function PlaneamentoEditor({
         <div className="mb-2 flex gap-1.5">
           {(
             [
-              { v: "favs", l: "⭐ Ligas favoritas" },
+              { v: "favs", l: "★ Ligas favoritas" },
               { v: "all", l: "Todas" },
               { v: "custom", l: "Escolher…" },
             ] as const

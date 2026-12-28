@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Bot } from "@/lib/bots";
@@ -283,7 +284,7 @@ export default function BotsClient({
           }}
           className="rounded-lg border border-dashed border-neutral-600 px-4 py-2 text-sm text-neutral-400 transition hover:border-emerald-500 hover:text-neutral-200"
         >
-          🔔 Bot de teste
+          <Icon name="bell" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Bot de teste
         </button>
         <button
           type="button"
@@ -344,7 +345,7 @@ export default function BotsClient({
         </div>
         {ordered.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="text-3xl">🤖</p>
+            <Icon name="bot" className="mx-auto h-9 w-9 text-neutral-400" />
             <p className="mt-2 text-sm font-medium text-neutral-300">Sem bots criados</p>
             <p className="text-xs text-neutral-500">Clica em “Novo bot” para criar o teu primeiro bot.</p>
           </div>

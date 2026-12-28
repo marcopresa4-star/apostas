@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FavoriteButton from "@/components/FavoriteButton";
@@ -258,7 +259,7 @@ export default function PlaneamentoClient({
                     title={(sorts[t.id] ?? "valor") === "valor" ? "Ordenar por hora" : "Ordenar por valor"}
                     className="text-xs text-neutral-500 transition hover:text-neutral-200"
                   >
-                    {(sorts[t.id] ?? "valor") === "valor" ? "⏱" : "⭐"}
+                    <Icon name={(sorts[t.id] ?? "valor") === "valor" ? "clock" : "star"} className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
