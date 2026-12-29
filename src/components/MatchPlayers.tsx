@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { average, type PlayerGame } from "@/lib/playerStats";
+import { average, filterPlayerGames, type PlayerGame } from "@/lib/playerStats";
 import {
   MATCH_DEFAULT_MARKET,
+  bookOddValue,
   matchMarketRows,
+  parseBookOdd,
   type MatchPlayerRow,
 } from "@/lib/matchPlayers";
 
@@ -14,10 +16,11 @@ const POS: Record<string, string> = { G: "GR", D: "DEF", M: "MÉD", F: "AVA" };
 const pct = (v: number): string => `${(v * 100).toFixed(1).replace(".", ",")}%`;
 const fairOdd = (fare: number | null): string =>
   fare === null ? "—" : fare.toFixed(2).replace(".", ",");
+const evText = (ev: number): string => `${ev > 0 ? "+" : ""}${(ev * 100).toFixed(1).replace(".", ",")}%`;
 const minutesText = (v: number | null): string => (v === null ? "—" : String(Math.round(v)));
 const posLabel = (p: string): string => POS[p] ?? p;
 
-type SortKey = "rate" | "sample" | "name" | "minutes";
+type SortKey = "rate" | "sample" | "name" | "minutes" | "value";
 
 function SortableTh({
   label,
@@ -49,12 +52,49 @@ function SortableTh({
   );
 }
 
+function ToggleGroup<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; title?: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-[11px] text-neutral-500">
+      {label}
+      <div className="flex flex-wrap gap-1 rounded-lg bg-white/[0.03] p-0.5">
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            title={o.title}
+            onClick={() => onChange(o.value)}
+            className={`rounded-md px-2.5 py-1 text-[11px] transition ${
+              value === o.value
+                ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40"
+                : "text-neutral-500 hover:text-neutral-300"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function MatchPlayers({
   confirmed,
   players,
   stale,
   consideredEvents,
   maxGames,
+  mainTournamentId,
+  mainTournamentName,
   homeName,
   awayName,
 }: {
@@ -63,6 +103,8 @@ export default function MatchPlayers({
   stale: boolean;
   consideredEvents: number;
   maxGames: number;
+  mainTournamentId: number | null;
+  mainTournamentName: string | null;
   homeName: string;
   awayName: string;
 }) {
@@ -71,8 +113,15 @@ export default function MatchPlayers({
     markets.some((m) => m.label === MATCH_DEFAULT_MARKET) ? MATCH_DEFAULT_MARKET : markets[0]?.label ?? ""
   );
   const [lastN, setLastN] = useState(10);
+  const [venue, setVenue] = useState<"all" | "home" | "away">("all");
+  const [competition, setCompetition] = useState<"all" | "main">("all");
+  const [bookOdds, setBookOdds] = useState<Record<string, string>>({});
   const [sort, setSort] = useState<SortKey>("rate");
   const [dir, setDir] = useState<"asc" | "desc">("desc");
+
+  const hasCompetition = mainTournamentId !== null;
+  const activeCompetition = hasCompetition && competition === "main" ? "main" : "all";
+  const n = Math.min(lastN, maxGames);
 
   const groups = useMemo(() => {
     const out: { group: string; labels: string[] }[] = [];
@@ -85,14 +134,31 @@ export default function MatchPlayers({
   }, [markets]);
 
   const rows = useMemo(() => {
-    const n = Math.min(lastN, maxGames);
     return players.map((p) => {
-      const games: PlayerGame[] = p.games.slice(0, n);
+      const games: PlayerGame[] = filterPlayerGames(p.games, {
+        lastN: n,
+        venue,
+        competition: activeCompetition,
+        mainTournamentId,
+      });
       const market = matchMarketRows(games).find((m) => m.label === marketLabel) ?? null;
       const minutes = average(games, (g) => g.minutes, "game");
-      return { p, games: games.length, market, minutes };
+      const key = `${marketLabel}|${p.id}`;
+      const rawOdd = bookOdds[key] ?? "";
+      const odd = parseBookOdd(rawOdd);
+      const value = bookOddValue(market?.rate ?? 0, market?.sample ?? 0, odd);
+      return {
+        p,
+        gameCount: games.length,
+        market,
+        minutes,
+        key,
+        rawOdd,
+        odd,
+        value,
+      };
     });
-  }, [players, lastN, marketLabel, maxGames]);
+  }, [players, n, venue, activeCompetition, mainTournamentId, marketLabel, bookOdds]);
 
   const sorted = useMemo(() => {
     const flip = dir === "asc" ? 1 : -1;
@@ -110,6 +176,15 @@ export default function MatchPlayers({
         if (ma !== mb) return (ma - mb) * flip;
         return a.p.name.localeCompare(b.p.name, "pt");
       }
+      if (sort === "value") {
+        const va = a.value?.ev ?? null;
+        const vb = b.value?.ev ?? null;
+        if (va === null && vb === null) return a.p.name.localeCompare(b.p.name, "pt");
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        if (va !== vb) return (va - vb) * flip;
+        return (b.market?.sample ?? 0) - (a.market?.sample ?? 0);
+      }
       // Frequency: players with no sample stay at the bottom either way.
       const za = (a.market?.sample ?? 0) === 0 ? -1 : (a.market?.rate ?? 0);
       const zb = (b.market?.sample ?? 0) === 0 ? -1 : (b.market?.rate ?? 0);
@@ -117,6 +192,8 @@ export default function MatchPlayers({
       return (b.market?.sample ?? 0) - (a.market?.sample ?? 0);
     });
   }, [rows, sort, dir]);
+
+  const positiveValues = rows.filter((r) => r.value !== null && r.value.ev > 0).length;
 
   const toggleSort = (key: SortKey) => {
     if (sort === key) {
@@ -174,39 +251,59 @@ export default function MatchPlayers({
             ))}
           </select>
         </label>
-        <div className="flex flex-col gap-1 text-[11px] text-neutral-500">
-          Amostra
-          <div className="flex gap-1 rounded-lg bg-white/[0.03] p-0.5">
-            {[5, 10].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setLastN(n)}
-                className={`rounded-md px-2.5 py-1 text-[11px] transition ${
-                  lastN === n
-                    ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40"
-                    : "text-neutral-500 hover:text-neutral-300"
-                }`}
-              >
-                Últimos {n}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ToggleGroup
+          label="Amostra"
+          value={lastN}
+          onChange={setLastN}
+          options={[5, 10, 15, 20].map((v) => ({ value: v, label: `Últimos ${v}` }))}
+        />
+        <ToggleGroup
+          label="Casa/Fora"
+          value={venue}
+          onChange={setVenue}
+          options={[
+            { value: "all", label: "Todos" },
+            { value: "home", label: "Casa" },
+            { value: "away", label: "Fora" },
+          ]}
+        />
+        {hasCompetition && (
+          <ToggleGroup
+            label="Competição"
+            value={competition}
+            onChange={setCompetition}
+            options={[
+              { value: "all", label: "Todas" },
+              {
+                value: "main",
+                label: mainTournamentName ? `Só ${mainTournamentName}` : "Só esta competição",
+                title: mainTournamentName ?? undefined,
+              },
+            ]}
+          />
+        )}
       </div>
 
       <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-        Frequência real nos últimos {Math.min(lastN, maxGames)} jogos com ficha de cada titular (lidos até{" "}
-        {consideredEvents} jogos do SofaScore; quem não jogou ou não tinha ficha fica fora, não conta como zero).
-        Cartões usam só os jogos com feed de incidentes. Odd justa = 1 ÷ frequência — não é odd de casa de
-        apostas. Clica no nome para abrir a análise completa.
+        Frequência real nos últimos {n} jogos com ficha de cada titular
+        {venue !== "all" && ` (${venue === "home" ? "em casa" : "fora"})`}
+        {activeCompetition === "main" && mainTournamentName && ` (${mainTournamentName})`} — lidos até{" "}
+        {consideredEvents} jogos do SofaScore; quem não jogou ou não tinha ficha fica fora, não conta como
+        zero. Cartões usam só os jogos com feed de incidentes. Odd justa = 1 ÷ frequência. Escreve a odd da
+        casa em «Odd casa» para ver o valor (EV = frequência × odd − 1; verde = positivo). Clica no nome para
+        abrir a análise completa.
+        {positiveValues > 0 && (
+          <span className="ml-1.5 rounded bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-300">
+            {positiveValues} com valor positivo
+          </span>
+        )}
       </p>
 
       {sorted.length === 0 ? (
         <p className="mt-3 text-sm text-neutral-500">Sem titulares disponíveis para este jogo.</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="text-[11px] uppercase tracking-wide text-neutral-500">
               <tr className="border-b border-white/[0.06]">
                 <SortableTh label="Jogador" {...sortState("name")} />
@@ -215,11 +312,13 @@ export default function MatchPlayers({
                 <SortableTh label="Min. médios" {...sortState("minutes")} align="right" />
                 <SortableTh label="Frequência" {...sortState("rate")} align="right" />
                 <th className="py-1.5 pr-3 text-right font-medium">Odd justa</th>
+                <th className="py-1.5 pr-3 text-right font-medium">Odd casa</th>
+                <SortableTh label="Valor" {...sortState("value")} align="right" />
                 <SortableTh label="Amostra" {...sortState("sample")} align="right" />
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
-              {sorted.map(({ p, market, games, minutes }) => {
+              {sorted.map(({ p, market, gameCount, minutes, key, rawOdd, odd, value }) => {
                 const sample = market?.sample ?? 0;
                 const hits = market?.hits ?? 0;
                 const rate = market?.rate ?? 0;
@@ -227,6 +326,11 @@ export default function MatchPlayers({
                 const href = `/estatisticas/jogador?link=${encodeURIComponent(
                   `https://www.sofascore.com/player/${p.id}`
                 )}`;
+                const invalidOdd = rawOdd.trim() !== "" && odd === null;
+                const valueTitle =
+                  value && odd
+                    ? `Probabilidade implícita ${pct(1 / odd)} vs frequência ${pct(rate)} · EV ${evText(value.ev)} por 1€`
+                    : undefined;
                 return (
                   <tr key={`${p.isHome ? "h" : "a"}-${p.id}`} className={fragile ? "text-neutral-500" : ""}>
                     <td className="py-1.5 pr-3">
@@ -268,6 +372,39 @@ export default function MatchPlayers({
                     <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-400">
                       {sample > 0 ? fairOdd(market?.fair ?? null) : "—"}
                     </td>
+                    <td className="py-1.5 pr-3 text-right">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="—"
+                        value={rawOdd}
+                        onChange={(e) =>
+                          setBookOdds((prev) => ({ ...prev, [key]: e.target.value }))
+                        }
+                        aria-label={`Odd da casa para ${p.name}`}
+                        title={invalidOdd ? "Odd inválida (tem de ser maior que 1)" : undefined}
+                        className={`w-16 rounded border bg-white/[0.04] px-1.5 py-0.5 text-right text-xs tabular-nums text-neutral-100 outline-none transition-colors focus:border-emerald-500 ${
+                          invalidOdd ? "border-amber-500/60" : "border-white/[0.09]"
+                        }`}
+                      />
+                    </td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums" title={valueTitle}>
+                      {value ? (
+                        <span
+                          className={
+                            value.ev > 0
+                              ? "font-semibold text-emerald-300"
+                              : value.ev < 0
+                                ? "text-rose-300"
+                                : "text-neutral-400"
+                          }
+                        >
+                          {evText(value.ev)}
+                        </span>
+                      ) : (
+                        <span className="text-neutral-600">—</span>
+                      )}
+                    </td>
                     <td className="py-1.5 text-right tabular-nums text-neutral-400">
                       {sample > 0 ? (
                         <>
@@ -277,7 +414,11 @@ export default function MatchPlayers({
                       ) : (
                         <span title="Sem dados deste mercado nos jogos lidos">—</span>
                       )}
-                      {games === 0 && <span className="ml-1 text-[10px] text-neutral-600">sem ficha</span>}
+                      {gameCount === 0 && (
+                        <span className="ml-1 text-[10px] text-neutral-600">
+                          {p.games.length === 0 ? "sem ficha" : "sem jogos no filtro"}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 );

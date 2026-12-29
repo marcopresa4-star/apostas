@@ -60,6 +60,8 @@ export default async function MatchPlayersLoader({
       stale={loaded.stale}
       consideredEvents={loaded.consideredEvents}
       maxGames={loaded.maxGames}
+      mainTournamentId={loaded.mainTournamentId}
+      mainTournamentName={loaded.mainTournamentName}
       homeName={homeName}
       awayName={awayName}
     />

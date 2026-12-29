@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   MATCH_MARKET_GROUPS,
+  bookOddValue,
   matchMarketRows,
+  parseBookOdd,
   parseMatchLineup,
 } from "../matchPlayers";
 
@@ -77,5 +79,26 @@ describe("matchMarketRows", () => {
     expect(labels).toContain("1+ falta cometida");
     expect(labels).toContain("1+ cartão amarelo");
     expect(labels).not.toContain("1+ remate de pé esquerdo");
+  });
+});
+
+describe("bookmaker odd comparison", () => {
+  it("parses decimal odds with dot or comma", () => {
+    expect(parseBookOdd("1,85")).toBe(1.85);
+    expect(parseBookOdd(" 2.5 ")).toBe(2.5);
+    expect(parseBookOdd("2")).toBe(2);
+    expect(parseBookOdd("")).toBeNull();
+    expect(parseBookOdd("1")).toBeNull();
+    expect(parseBookOdd("0,5")).toBeNull();
+    expect(parseBookOdd("abc")).toBeNull();
+  });
+
+  it("computes EV and probability edge against the historical rate", () => {
+    const v = bookOddValue(0.6, 10, 1.8)!;
+    expect(v.ev).toBeCloseTo(0.08, 5);
+    expect(v.edge).toBeCloseTo(0.6 - 1 / 1.8, 5);
+    expect(bookOddValue(0.6, 0, 1.8)).toBeNull();
+    expect(bookOddValue(0.6, 10, null)).toBeNull();
+    expect(bookOddValue(0, 10, 2)!.ev).toBe(-1);
   });
 });

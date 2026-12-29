@@ -246,8 +246,10 @@ async function playerGamesForEvents(
 // ---- match report: probable/confirmed lineups + player market samples -----
 
 const MATCH_LINEUP_TTL = 30 * 60_000;
-const MATCH_EVENTS = 14;
-const MATCH_GAMES = 10;
+// Read enough history so the venue/competition filters still have up to ten
+// games after filtering (the table offers 5/10/15/20).
+const MATCH_EVENTS = 20;
+const MATCH_GAMES = 20;
 
 async function matchLineup(
   supabase: SupabaseClient,
@@ -267,6 +269,42 @@ async function matchLineup(
   );
 }
 
+interface MatchEventMeta {
+  tournamentId: number | null;
+  tournamentName: string | null;
+}
+
+async function matchEventMeta(
+  supabase: SupabaseClient,
+  userId: string,
+  eventId: number,
+  tracker: StaleTracker
+): Promise<MatchEventMeta | null> {
+  const key = `matchevent:${eventId}`;
+  return readCached<MatchEventMeta>(
+    supabase,
+    userId,
+    key,
+    30 * DAY_MS,
+    async () => {
+      const body = await sofaRaw<unknown>(`/event/${eventId}`);
+      const root = obj(body);
+      const event = obj(root?.event) ?? root;
+      if (!event) return null;
+      const tournament = obj(event.tournament) ?? {};
+      const unique = obj(tournament.uniqueTournament) ?? {};
+      const name = str(unique.name) || str(tournament.name);
+      if (!name) return null;
+      return {
+        tournamentId: int(unique.id) ?? int(tournament.id),
+        tournamentName: name,
+      };
+    },
+    tracker,
+    (v): boolean => !!v && typeof v === "object" && "tournamentId" in (v as Record<string, unknown>)
+  );
+}
+
 // Loads the predicted/confirmed XI for an upcoming match and, for each
 // starter, the last up-to-10 games with a player sheet (fouls, shots, goals,
 // cards). Shared events are fetched once and cached 30 days, so the second
@@ -277,8 +315,16 @@ export async function loadMatchPlayers(
   eventId: number
 ): Promise<MatchPlayersLoad | null> {
   const tracker: StaleTracker = { stale: false };
-  const lineup = await matchLineup(supabase, userId, eventId, tracker);
+  const [lineup, meta] = await Promise.all([
+    matchLineup(supabase, userId, eventId, tracker),
+    matchEventMeta(supabase, userId, eventId, tracker).catch((err) => {
+      if (err instanceof ScraperOffline) throw err;
+      return null;
+    }),
+  ]);
   if (!lineup) return null;
+  const mainTournamentId = meta?.tournamentId ?? null;
+  const mainTournamentName = meta?.tournamentName ?? null;
   const starters = [...lineup.home, ...lineup.away];
   if (starters.length === 0) {
     return {
@@ -287,6 +333,8 @@ export async function loadMatchPlayers(
       stale: tracker.stale,
       consideredEvents: MATCH_EVENTS,
       maxGames: MATCH_GAMES,
+      mainTournamentId,
+      mainTournamentName,
     };
   }
   const players = await pool(starters, 3, async (p) => {
@@ -307,6 +355,8 @@ export async function loadMatchPlayers(
     stale: tracker.stale,
     consideredEvents: MATCH_EVENTS,
     maxGames: MATCH_GAMES,
+    mainTournamentId,
+    mainTournamentName,
   };
 }
 

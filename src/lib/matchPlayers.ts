@@ -30,6 +30,9 @@ export interface MatchPlayersLoad {
   stale: boolean;
   consideredEvents: number;
   maxGames: number;
+  // Tournament of this match, for the "só esta competição" filter.
+  mainTournamentId: number | null;
+  mainTournamentName: string | null;
 }
 
 // The match table deliberately skips body-part/xG markets (they need the
@@ -90,4 +93,25 @@ export function parseMatchLineup(body: unknown): MatchLineup | null {
 export function matchMarketRows(games: PlayerGame[]): MarketRow[] {
   const groups = new Set<string>(MATCH_MARKET_GROUPS);
   return playerMarkets(games).filter((r) => groups.has(r.group));
+}
+
+// Bookmaker decimal odd typed by hand: accepts both "1.85" and "1,85".
+// Rejects empty, <= 1 and anything not a number.
+export function parseBookOdd(raw: string): number | null {
+  const s = raw.trim().replace(",", ".");
+  if (!s) return null;
+  const v = Number(s);
+  if (!Number.isFinite(v) || v <= 1) return null;
+  return v;
+}
+
+// EV per unit staked (rate * odd - 1) and probability edge in percentage
+// points (rate - 1/odd). Null until a valid odd and a non-empty sample exist.
+export function bookOddValue(
+  rate: number,
+  sample: number,
+  odd: number | null
+): { ev: number; edge: number } | null {
+  if (sample <= 0 || odd === null || odd <= 1) return null;
+  return { ev: rate * odd - 1, edge: rate - 1 / odd };
 }
