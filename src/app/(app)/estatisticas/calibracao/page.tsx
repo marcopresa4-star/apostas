@@ -29,20 +29,23 @@ const odd = (n: number): string => (Number.isFinite(n) && n > 1 ? `@${n.toFixed(
 // Settles what gained a result since it was logged: the first same-orientation
 // fixture on or after the game's date. Keys that cannot settle alone
 // (quarter lines stay manual, halves need an interval score the calendar
-// never has) keep waiting instead of guessing.
+// never has) keep waiting instead of guessing — and are filtered out before
+// reading any league, so a page full of them stays fast.
 async function settlePending(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   pending: Row[]
 ): Promise<number> {
+  // settleWon with a dummy score tells whether a key is decided by the final
+  // score alone (non-null) or needs extra data/manual handling (null).
   const byLeague = new Map<string, Row[]>();
   for (const r of pending) {
+    if (settleWon(r.pick_key, [0, 0]) === null) continue;
     const list = byLeague.get(r.league) ?? [];
     list.push(r);
     byLeague.set(r.league, list);
   }
-  let settled = 0;
-  for (const [code, rows] of byLeague) {
+  const settleLeague = async (code: string, rows: Row[]): Promise<number> => {
     let pool: { date: string; team1: string; team2: string; ft: [number, number] }[] = [];
     try {
       if (isInternational(code)) {
@@ -53,9 +56,10 @@ async function settlePending(
         if (l) pool = l.data.fixtures.filter((f) => f.ft).map((f) => ({ date: f.date, team1: f.team1, team2: f.team2, ft: f.ft! }));
       }
     } catch {
-      continue;
+      return 0;
     }
     pool.sort((a, b) => a.date.localeCompare(b.date));
+    let leagueSettled = 0;
     for (const row of rows) {
       const game = pool.find((g) => g.team1 === row.home && g.team2 === row.away && g.date >= row.match_date);
       if (!game) continue;
@@ -70,10 +74,12 @@ async function settlePending(
         .eq("away", row.away)
         .eq("match_date", row.match_date)
         .eq("pick_key", row.pick_key);
-      if (!error) settled++;
+      if (!error) leagueSettled++;
     }
-  }
-  return settled;
+    return leagueSettled;
+  };
+  const counts = await Promise.all([...byLeague.entries()].map(([code, rows]) => settleLeague(code, rows)));
+  return counts.reduce((n, c) => n + c, 0);
 }
 
 export default async function CalibracaoPage() {
@@ -103,10 +109,22 @@ export default async function CalibracaoPage() {
     );
   }
 
-  const rows = data ?? [];
+  let rows = data ?? [];
+  const pendingBefore = rows.filter((r) => !r.result);
+  if (pendingBefore.some((r) => settleWon(r.pick_key, [0, 0]) !== null)) {
+    const changed = await settlePending(supabase, user.id, pendingBefore);
+    if (changed > 0) {
+      const refreshed = await supabase
+        .from("calibration_picks")
+        .select("league, home, away, match_date, pick_key, pick_group, label, p, base, fair, result, settled_at, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .returns<Row[]>();
+      if (!refreshed.error && refreshed.data) rows = refreshed.data;
+    }
+  }
   const pending = rows.filter((r) => !r.result);
-  if (pending.length > 0) await settlePending(supabase, user.id, pending);
-  const settled = (data ?? []).filter((r) => r.result);
+  const settled = rows.filter((r) => r.result);
   const decided = settled.filter((r) => r.result === "won" || r.result === "lost");
 
   const labelOf = (code: string): string => LEAGUES.find((l) => l.code === code)?.label ?? code;
@@ -158,7 +176,7 @@ export default async function CalibracaoPage() {
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">
           Cada jogo do Comparar regista a primeira sugestão uma vez; quando o resultado chega, liquida sozinha
-          (devoluções excluídas, linhas de quartos ficam por decidir — liquidam-se à mão na Jornada). Com menos de 30
+          (devoluções excluídas, linhas de quartos e mercados de partes ficam por decidir — liquidam-se à mão na Jornada). Com menos de 30
           casos por família, isto é ruído, não veredicto. {pending.length > 0 && `${pending.length} ainda por decidir.`}
         </p>
       </div>
