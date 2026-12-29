@@ -53,7 +53,7 @@ const TEMPLATES: { label: string; fill: () => Partial<Draft> }[] = [
   },
 ];
 
-function Slider({ value, min, max, step, onChange, accent = "emerald" }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; accent?: "emerald" | "sky" | "fuchsia" }) {
+function Slider({ value, min, max, step, onChange, accent = "emerald" }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; accent?: "emerald" | "sky" | "amber" }) {
   return (
     <input
       type="range"
@@ -62,7 +62,7 @@ function Slider({ value, min, max, step, onChange, accent = "emerald" }: { value
       step={step}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className={`w-full ${accent === "emerald" ? "accent-emerald-500" : accent === "sky" ? "accent-sky-500" : "accent-fuchsia-500"}`}
+      className={`w-full ${accent === "emerald" ? "accent-emerald-500" : accent === "sky" ? "accent-sky-500" : "accent-amber-500"}`}
     />
   );
 }
@@ -507,13 +507,13 @@ export default function BotForm({
 
   const field = "w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-neutral-100 outline-none focus:border-emerald-500";
   const pill = (on: boolean) =>
-    `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${on ? "border-emerald-400/60 bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 text-emerald-200 shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"}`;
+    `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${on ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"}`;
   // Section 1 ("Onde e quando") uses the mock's sky accent.
   const pillSky = (on: boolean) =>
     `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${on ? "border-sky-500/50 bg-sky-500/15 text-sky-300" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"}`;
   // «Odd pré-jogo» cards use the mock's pink accent.
   const pillPink = (on: boolean) =>
-    `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${on ? "border-fuchsia-500/50 bg-fuchsia-500/15 text-fuchsia-300" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"}`;
+    `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${on ? "border-amber-500/50 bg-amber-500/15 text-amber-300" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"}`;
   // «Ao vivo» (secção 4) uses the mock's sky accent.
   const pillViolet = (on: boolean) =>
     `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${on ? "border-sky-500/60 bg-sky-500/15 text-sky-300" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"}`;
@@ -925,10 +925,10 @@ export default function BotForm({
               {d.preRules.map((rule, i) => {
                 const avg = rule.kind === "avg";
                 const odd = rule.kind === "odd";
-                const chip = odd ? "bg-fuchsia-500/20 text-fuchsia-300" : avg ? "bg-sky-500/20 text-sky-300" : "bg-emerald-600/25 text-emerald-300";
-                const accentBar = odd ? "border-l-fuchsia-500" : avg ? "border-l-sky-500" : "border-l-emerald-500";
+                const chip = odd ? "bg-amber-500/20 text-amber-300" : avg ? "bg-sky-500/20 text-sky-300" : "bg-emerald-600/25 text-emerald-300";
+                const accentBar = odd ? "border-l-amber-500" : avg ? "border-l-sky-500" : "border-l-emerald-500";
                 const pillFor = odd ? pillPink : avg ? pillSky : pill;
-                const sliderAccent = odd ? "fuchsia" : avg ? "sky" : "emerald";
+                const sliderAccent = odd ? "amber" : avg ? "sky" : "emerald";
                 return (
                   <div key={i} className={`space-y-2 rounded-xl border border-white/[0.07] border-l-2 bg-white/[0.02] p-3 ${accentBar}`}>
                     {/* cabeçalho do cartão: chip + comando + remover */}
@@ -988,9 +988,9 @@ export default function BotForm({
                         <div>
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <span className="text-xs text-neutral-400">Odd pré-jogo desse lado</span>
-                            <span className="text-base font-bold tabular-nums text-fuchsia-400">{fmtPre(rule.v)}</span>
+                            <span className="text-base font-bold tabular-nums text-amber-400">{fmtPre(rule.v)}</span>
                           </div>
-                          <Slider value={rule.v} min={1} max={6} step={0.05} accent="fuchsia" onChange={(v) => setRule(i, { v: Math.round(v * 100) / 100 })} />
+                          <Slider value={rule.v} min={1} max={6} step={0.05} accent="amber" onChange={(v) => setRule(i, { v: Math.round(v * 100) / 100 })} />
                           <Ticks items={["1,0", "3,0", "6,0"]} />
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">

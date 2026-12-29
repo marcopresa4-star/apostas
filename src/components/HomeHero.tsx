@@ -6,10 +6,10 @@ import Icon, { type IconName } from "@/components/Icon";
 import { CountUp } from "@/components/ui";
 
 const SHORTCUTS: { href: string; icon: IconName; title: string; text: string; accent: string }[] = [
-  { href: "/estatisticas/ao-vivo", icon: "live", title: "Ao vivo agora", text: "Tudo o que está a decorrer", accent: "248 113 113" },
-  { href: "/estatisticas", icon: "scale", title: "Comparar equipas", text: "Previsão e valor por jogo", accent: "96 165 250" },
-  { href: "/value", icon: "gem", title: "Value Bets", text: "Onde as odds pagam bem", accent: "251 191 36" },
-  { href: "/planeamento", icon: "plan", title: "Planeamento Live", text: "Prepara o dia de jogos", accent: "167 139 250" },
+  { href: "/estatisticas/ao-vivo", icon: "live", title: "Ao vivo agora", text: "Tudo o que está a decorrer", accent: "200 87 79" },
+  { href: "/estatisticas", icon: "scale", title: "Comparar equipas", text: "Previsão e valor por jogo", accent: "91 127 166" },
+  { href: "/value", icon: "gem", title: "Value Bets", text: "Onde as odds pagam bem", accent: "199 154 59" },
+  { href: "/planeamento", icon: "plan", title: "Planeamento Live", text: "Prepara o dia de jogos", accent: "124 154 140" },
 ];
 
 // Decorative half pitch drawn behind the greeting.

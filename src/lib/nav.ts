@@ -16,7 +16,7 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Hoje",
-    accent: "45 212 191",
+    accent: "46 158 117",
     items: [
       { href: "/", label: "Jogos", icon: "home" },
       { href: "/resumo", label: "Resumo do dia", icon: "news" },
@@ -27,7 +27,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Estatísticas",
-    accent: "96 165 250",
+    accent: "91 127 166",
     items: [
       { href: "/estatisticas", label: "Comparar equipas", icon: "scale" },
       { href: "/estatisticas/equipa", label: "Análise equipa", icon: "search" },
@@ -40,7 +40,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Apostas",
-    accent: "251 191 36",
+    accent: "199 154 59",
     items: [
       { href: "/value", label: "Value Bets", icon: "gem" },
       { href: "/previsoes", label: "Previsões do dia", icon: "sparkle" },
@@ -50,7 +50,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Ferramentas",
-    accent: "167 139 250",
+    accent: "124 154 140",
     items: [
       { href: "/bots", label: "Bots", icon: "bot" },
       { href: "/planeamento", label: "Planeamento Live", icon: "plan" },
@@ -59,7 +59,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Sistema",
-    accent: "148 163 184",
+    accent: "138 153 171",
     items: [
       { href: "/estatisticas/calibracao", label: "Calibração", icon: "target" },
       { href: "/estatisticas/mapa", label: "Mapa SofaScore", icon: "map" },

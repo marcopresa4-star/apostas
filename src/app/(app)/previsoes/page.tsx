@@ -85,7 +85,7 @@ export default async function PrevisoesPage({
       key={label}
       href={href}
       className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-        on ? "border-emerald-400/60 bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 text-emerald-200 shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"
+        on ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-white/[0.07] text-neutral-400 hover:border-white/[0.15] hover:text-neutral-200"
       }`}
     >
       {label}

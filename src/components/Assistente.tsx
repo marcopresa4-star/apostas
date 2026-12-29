@@ -212,12 +212,12 @@ export default function Assistente() {
         onClick={() => setAberto((a) => !a)}
         aria-label="Assistente"
         aria-expanded={aberto}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 shadow-lg text-lg text-white shadow-lg shadow-black/50 backdrop-blur-md transition hover:scale-110 hover:border-emerald-300"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-emerald-700 text-lg text-white shadow-lg shadow-black/25 transition hover:bg-emerald-600"
       >
         {aberto ? "✕" : "◔"}
       </button>
       {aberto && (
-        <div className="mt-2 flex max-h-[75vh] w-[min(92vw,25rem)] flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0a0f18]/90 shadow-2xl shadow-black/60 backdrop-blur-2xl">
+        <div className="mt-2 flex max-h-[75vh] w-[min(92vw,25rem)] flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0e141a]/95 shadow-2xl shadow-black/50 backdrop-blur-xl">
           <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-2.5">
             <p className="text-[13px] font-semibold text-neutral-200">
               Assistente <span className="font-normal text-neutral-500">· jogos e modelo</span>

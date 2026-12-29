@@ -127,7 +127,7 @@ export default function Sidebar({
   return (
     <>
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.06] bg-[#0e131e]/90 px-4 backdrop-blur-2xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.06] bg-[#0b1015]/95 px-4 backdrop-blur-xl lg:hidden">
         <button
           type="button"
           aria-label="Abrir menu"
@@ -186,7 +186,7 @@ export default function Sidebar({
             type="button"
             onClick={() => window.dispatchEvent(new Event("apostas:palette"))}
             title="Pesquisar (Ctrl/⌘ K)"
-            className="rail-center flex w-full items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-3 py-2 text-left text-[13px] text-neutral-400 hover:border-blue-400/40 hover:text-white"
+            className="rail-center flex w-full items-center gap-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-left text-[13px] text-neutral-400 hover:border-white/20 hover:text-white"
           >
             <Icon name="search" className="h-4 w-4 shrink-0" />
             <span className="rail-hide flex-1">Pesquisar…</span>
@@ -247,7 +247,7 @@ export default function Sidebar({
               type="button"
               onClick={toggleTheme}
               title={`Mudar para tema ${next.label.toLowerCase()}`}
-              className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] text-xs text-neutral-300 hover:border-blue-400/40 hover:text-white"
+              className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] text-xs text-neutral-300 hover:border-white/20 hover:text-white"
             >
               <Icon name={next.icon} className="h-4 w-4" />
               <span className="rail-hide">{next.label}</span>
@@ -256,13 +256,13 @@ export default function Sidebar({
               type="button"
               onClick={toggleNavMode}
               title="Recolher / expandir o menu"
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-neutral-300 hover:border-blue-400/40 hover:text-white lg:flex"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-neutral-300 hover:border-white/20 hover:text-white lg:flex"
             >
               <Icon name="panel" className="h-4 w-4" />
             </button>
           </div>
           <div className="glass-sm rail-center flex items-center gap-3 p-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-semibold text-white">
               {initial}
             </span>
             <p className="rail-hide min-w-0 flex-1 truncate text-xs text-neutral-300" title={userEmail ?? ""}>

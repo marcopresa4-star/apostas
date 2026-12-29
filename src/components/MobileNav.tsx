@@ -19,22 +19,22 @@ export default function MobileNav() {
     if (center) {
       return (
         <Link key={t.href} href={t.href} className="relative -mt-6 flex flex-col items-center gap-1">
-          <span className={`flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg ring-4 ring-[#0e131e] ${active ? "scale-105" : ""}`}>
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-emerald-700 text-white ring-4 ring-[#0b1015]">
             <Icon name={t.icon} className="h-6 w-6" />
           </span>
-          <span className="text-xs font-semibold text-red-300">{t.label}</span>
+          <span className="text-xs font-semibold text-emerald-300">{t.label}</span>
         </Link>
       );
     }
     return (
-      <Link key={t.href} href={t.href} className={`flex flex-1 flex-col items-center gap-1 py-1 ${active ? "text-blue-400" : "text-neutral-400"}`}>
+      <Link key={t.href} href={t.href} className={`flex flex-1 flex-col items-center gap-1 py-1 ${active ? "text-emerald-300" : "text-neutral-400"}`}>
         <Icon name={t.icon} className="h-5 w-5" />
         <span className="text-xs font-medium">{t.label}</span>
       </Link>
     );
   };
   return (
-    <nav className="mobile-nav fixed inset-x-0 bottom-0 z-30 flex items-end justify-around border-t border-white/10 bg-[#0e131e]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl lg:hidden">
+    <nav className="mobile-nav fixed inset-x-0 bottom-0 z-30 flex items-end justify-around border-t border-white/10 bg-[#0b1015]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">
       {tab(TABS[0])}
       {tab(TABS[1])}
       {tab(TABS[2], true)}

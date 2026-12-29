@@ -7,37 +7,55 @@
    sky = information. */
 
 :root {
-  --background: #080d18;
-  --foreground: #e6e9ef;
+  /* Pitch & Slate: neutral graphite surfaces, one restrained grass-green
+     brand, semantic colour only for data (home/away, positive/negative). */
+  --background: #0b1015;
+  --foreground: #e8edf2;
 
-  --surface: #111a2b;
-  --surface-2: #172238;
-  --surface-3: #1f2c46;
-  --line: rgba(148, 163, 184, 0.14);
-  --line-strong: rgba(148, 163, 184, 0.26);
+  --surface: #12181f;
+  --surface-2: #171f28;
+  --surface-3: #1d2732;
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.15);
 
-  --accent: 45 212 191;
-  --brand: #60a5fa;
-  --brand-strong: #2563eb;
-  --brand-soft: rgba(59, 130, 246, 0.14);
-  --pos: #34d399;
-  --neg: #f87171;
-  --warn: #fbbf24;
+  --accent: 46 158 117;
+  --brand: #3aa985;
+  --brand-strong: #1b7f5e;
+  --brand-soft: rgba(46, 158, 117, 0.13);
+  --pos: #2e9e75;
+  --neg: #c8574f;
+  --warn: #c79a3b;
 
-  --radius: 1.125rem;
+  --radius: 0.75rem;
   --radius-sm: 0.5rem;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-lift: 0 12px 28px -16px rgba(0, 0, 0, 0.8);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-lift: 0 12px 24px -18px rgba(0, 0, 0, 0.75);
 }
 
 /* Neutral ramp: readable on the dark base. */
 @theme {
-  --color-neutral-100: #f1f5f9;
-  --color-neutral-200: #dde3ec;
-  --color-neutral-300: #bdc6d4;
-  --color-neutral-400: #97a2b6;
-  --color-neutral-500: #8390a6;
-  --color-neutral-600: #5c687d;
+  --color-neutral-100: #eef2f5;
+  --color-neutral-200: #dce3ea;
+  --color-neutral-300: #bfc9d4;
+  --color-neutral-400: #97a4b3;
+  --color-neutral-500: #8290a0;
+  --color-neutral-600: #5d6a7a;
+  /* Desaturated data palette instead of neon Tailwind defaults. */
+  --color-emerald-400: #3aa985;
+  --color-emerald-500: #2e9e75;
+  --color-emerald-600: #1b7f5e;
+  --color-emerald-700: #176b50;
+  --color-sky-400: #7b9bbd;
+  --color-sky-500: #5b7fa6;
+  --color-sky-600: #4a6d93;
+  --color-blue-400: #6a8fb8;
+  --color-blue-500: #5b7fa6;
+  --color-blue-600: #4a6d93;
+  --color-red-400: #c8574f;
+  --color-red-500: #c8574f;
+  --color-red-600: #b34a43;
+  --color-amber-400: #d0a64a;
+  --color-amber-500: #c79a3b;
 }
 
 @theme inline {
@@ -73,8 +91,8 @@ h2 {
 }
 
 ::selection {
-  background: rgba(59, 130, 246, 0.35);
-  color: #eff6ff;
+  background: rgba(46, 158, 117, 0.3);
+  color: #f2f7f4;
 }
 
 :focus-visible {
@@ -157,7 +175,7 @@ textarea:focus {
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-  accent-color: #3b82f6;
+  accent-color: #2e9e75;
 }
 input::placeholder,
 textarea::placeholder {
@@ -200,11 +218,11 @@ button.bg-neutral-700:hover:not(:disabled) {
   background: var(--brand-strong);
   color: #fff;
   font-weight: 600;
-  border-radius: 0.625rem;
+  border-radius: 0.5rem;
   box-shadow: var(--shadow);
 }
 .btn-glow:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #15694d;
 }
 .btn-soft {
   background: var(--surface-2);
@@ -237,7 +255,7 @@ button.bg-neutral-700:hover:not(:disabled) {
   box-shadow: var(--shadow-lift);
 }
 .glass-accent {
-  border-color: rgba(96, 165, 250, 0.35);
+  border-color: rgba(46, 158, 117, 0.35);
   box-shadow: var(--shadow-lift);
 }
 .glass-sm,
@@ -255,8 +273,8 @@ button.bg-neutral-700:hover:not(:disabled) {
   transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 a.tile:hover {
-  transform: translateY(-2px);
-  border-color: rgba(96, 165, 250, 0.5);
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
   background: var(--surface-2);
 }
 
@@ -297,8 +315,8 @@ a.tile:hover {
   padding: 0.55rem;
   translate: none;
   transform: none;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(96, 165, 250, 0.3);
+  border-radius: 0.55rem;
+  border: 1px solid rgba(46, 158, 117, 0.28);
   background: var(--brand-soft);
   color: var(--brand);
 }
@@ -327,7 +345,7 @@ thead th {
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #97a2b6;
+  color: #8290a0;
 }
 thead tr {
   border-bottom: 1px solid var(--line-strong);
@@ -336,10 +354,10 @@ tbody tr {
   transition: background-color 0.15s ease;
 }
 tbody tr:nth-child(even) {
-  background-color: rgba(148, 163, 184, 0.04);
+  background-color: rgba(255, 255, 255, 0.018);
 }
 tbody tr:hover {
-  background-color: var(--brand-soft);
+  background-color: rgba(255, 255, 255, 0.04);
 }
 .col-key {
   font-family: var(--font-display);
@@ -393,7 +411,7 @@ tbody tr:hover {
   color: #dde3ec;
 }
 .chip-link:hover {
-  border-color: rgba(96, 165, 250, 0.5);
+  border-color: var(--line-strong);
   background: var(--surface-2);
   color: #fff;
 }
@@ -549,7 +567,7 @@ main {
   animation: goal-glow 2.8s ease-out forwards;
 }
 @keyframes goal-glow {
-  0% { opacity: 1; box-shadow: inset 0 0 0 2px #34d399, inset 0 0 80px rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.12); }
+  0% { opacity: 1; box-shadow: inset 0 0 0 2px #2e9e75, inset 0 0 40px rgba(46, 158, 117, 0.35); background: rgba(46, 158, 117, 0.1); }
   100% { opacity: 0; box-shadow: inset 0 0 0 2px transparent, inset 0 0 0 transparent; background: transparent; }
 }
 .goal-banner {
@@ -565,7 +583,7 @@ main {
   letter-spacing: 0.25em;
   font-size: 0.8rem;
   color: #022c22;
-  background: #34d399;
+  background: #2e9e75;
   box-shadow: var(--shadow-lift);
   animation: goal-banner 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -656,64 +674,54 @@ body::before {
   z-index: -10;
   pointer-events: none;
   background:
-    radial-gradient(70rem 36rem at 85% -15%, rgba(79, 70, 229, 0.22), transparent 65%),
-    radial-gradient(54rem 32rem at 15% -10%, rgba(13, 148, 136, 0.18), transparent 62%),
-    radial-gradient(60rem 40rem at 60% 120%, rgba(37, 99, 235, 0.12), transparent 65%);
+    radial-gradient(60rem 32rem at 85% -20%, rgba(46, 158, 117, 0.07), transparent 65%),
+    radial-gradient(50rem 30rem at 10% -15%, rgba(91, 127, 166, 0.05), transparent 60%);
 }
 
-/* Panels catch light from the top and carry a thin line in the area colour. */
+/* Panels: flat graphite with a hairline border, no decorative light. */
 .glass,
 .glass-strong,
 .glass-accent,
 .tile {
   position: relative;
-  background: linear-gradient(180deg, rgba(30, 43, 70, 0.85), rgba(15, 23, 40, 0.92));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 .glass::before,
 .glass-strong::before,
 .glass-accent::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 1.25rem;
-  right: 1.25rem;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgb(var(--accent) / 0.65), transparent);
+  display: none;
 }
 .glass:hover {
-  border-color: rgb(var(--accent) / 0.3);
+  border-color: var(--line-strong);
 }
 a.tile:hover {
-  border-color: rgb(var(--accent) / 0.55);
-  box-shadow: 0 22px 40px -24px rgb(var(--accent) / 0.6);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
 }
 
-/* Page header: a banner in the colour of the area. */
+/* Page header: plain title over a hairline. */
 .hero-title {
   position: relative;
-  padding: 1.1rem 1.25rem;
-  border-radius: var(--radius);
-  border: 1px solid rgb(var(--accent) / 0.28);
-  background:
-    repeating-linear-gradient(115deg, transparent 0 22px, rgba(255, 255, 255, 0.018) 22px 44px),
-    linear-gradient(100deg, rgb(var(--accent) / 0.22), rgb(var(--accent) / 0.05) 55%, rgba(17, 26, 43, 0.7));
-  font-weight: 800;
+  padding: 0 0 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 700;
 }
 .hero-title > svg {
-  border-color: rgb(var(--accent) / 0.5);
-  background: rgb(var(--accent) / 0.18);
+  border-color: rgba(46, 158, 117, 0.24);
+  background: rgba(46, 158, 117, 0.12);
   color: rgb(var(--accent));
 }
 .hero-underline {
   position: absolute;
-  left: 1.25rem;
+  left: 0;
   bottom: -1px;
-  width: 4rem;
-  height: 3px;
-  border-radius: 9999px;
-  background: rgb(var(--accent));
+  width: 100%;
+  height: 1px;
+  border-radius: 0;
+  background: var(--line);
 }
 
 .section-title {
@@ -736,10 +744,10 @@ a.tile:hover {
   position: relative;
   overflow: hidden;
   padding: 1.75rem 1.5rem;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(45, 212, 191, 0.25);
-  background: linear-gradient(115deg, #0f3d3e 0%, #132a52 55%, #241c4f 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 30px 60px -36px rgba(45, 212, 191, 0.55);
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #10161d;
+  box-shadow: var(--shadow);
 }
 @media (min-width: 640px) {
   .home-banner {
@@ -751,7 +759,7 @@ a.tile:hover {
   inset: 0 0 0 auto;
   width: 65%;
   height: 100%;
-  color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.08);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
   mask-image: linear-gradient(90deg, transparent, #000 55%);
 }
@@ -761,21 +769,18 @@ a.tile:hover {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #5eead4;
+  color: #8a99ab;
 }
 .home-gradient {
-  background: linear-gradient(90deg, #5eead4, #60a5fa 55%, #c4b5fd);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  display: block;
+  color: #7fc4a8;
 }
 .home-stat {
   min-width: 8.5rem;
   padding: 1rem 1.25rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 13, 24, 0.5);
-  backdrop-filter: blur(10px);
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .icon-badge {
@@ -783,10 +788,10 @@ a.tile:hover {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 0.85rem;
-  color: #fff;
-  background: linear-gradient(140deg, rgb(var(--accent) / 0.85), rgb(var(--accent) / 0.3));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 22px -10px rgb(var(--accent) / 0.9);
+  border-radius: 0.6rem;
+  border: 1px solid rgb(var(--accent) / 0.24);
+  color: rgb(var(--accent));
+  background: rgb(var(--accent) / 0.12);
 }
 .shortcut {
   position: relative;
@@ -794,39 +799,35 @@ a.tile:hover {
   overflow: hidden;
   padding: 1.1rem;
   border-radius: var(--radius);
-  border: 1px solid rgb(var(--accent) / 0.22);
-  background:
-    radial-gradient(14rem 9rem at 100% 0%, rgb(var(--accent) / 0.18), transparent 70%),
-    var(--surface);
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 .shortcut:hover {
-  transform: translateY(-3px);
-  border-color: rgb(var(--accent) / 0.65);
-  box-shadow: 0 22px 36px -22px rgb(var(--accent) / 0.7);
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
 }
 .shortcut-arrow {
   color: rgb(var(--accent));
   transition: transform 0.2s ease;
 }
 .shortcut:hover .shortcut-arrow {
-  transform: translateX(4px);
+  transform: translateX(3px);
 }
 
 .index-card {
   overflow: hidden;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  border-top: 3px solid rgb(var(--accent));
   background: var(--surface);
   padding: 0.5rem;
 }
 .index-head {
   padding: 0.5rem 0.6rem;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgb(var(--accent));
+  color: #8290a0;
 }
 .index-link {
   display: flex;
@@ -834,28 +835,28 @@ a.tile:hover {
   gap: 0.65rem;
   min-height: 2.5rem;
   padding: 0.4rem 0.6rem;
-  border-radius: 0.6rem;
+  border-radius: 0.5rem;
   font-size: 0.875rem;
-  color: #bdc6d4;
+  color: #bfc9d4;
 }
 .index-link > svg {
   color: rgb(var(--accent) / 0.9);
 }
 .index-link:hover {
-  background: rgb(var(--accent) / 0.12);
+  background: rgba(255, 255, 255, 0.045);
   color: #fff;
 }
 
 /* Sidebar. */
 .side-bg {
-  background: linear-gradient(180deg, #101a30, #0a101e 45%);
+  background: #0d1319;
 }
 .nav-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 9999px;
   background: rgb(var(--accent));
-  box-shadow: 0 0 8px rgb(var(--accent));
+  opacity: 0.85;
 }
 .nav-link {
   position: relative;
@@ -863,19 +864,19 @@ a.tile:hover {
   align-items: center;
   gap: 0.75rem;
   padding: 0.45rem 0.75rem;
-  border-radius: 0.7rem;
+  border-radius: 0.5rem;
   font-size: 0.84rem;
   font-weight: 500;
-  color: #97a2b6;
+  color: #97a4b3;
 }
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   color: #fff;
 }
 .nav-link[aria-current="page"] {
   color: #fff;
-  background: linear-gradient(90deg, rgb(var(--accent) / 0.28), rgb(var(--accent) / 0.07));
-  box-shadow: inset 3px 0 0 rgb(var(--accent));
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 2px 0 0 rgb(var(--accent));
 }
 .nav-icon {
   position: relative;
@@ -897,12 +898,12 @@ a.tile:hover {
   display: flex;
   gap: 0.25rem;
   margin-bottom: 1.5rem;
-  padding: 0.3rem;
+  padding: 0.25rem;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 0.9rem;
+  border-radius: 0.6rem;
   border: 1px solid var(--line);
-  background: rgba(17, 26, 43, 0.94);
+  background: rgba(11, 16, 21, 0.94);
   backdrop-filter: blur(12px);
 }
 .tabs-bar::-webkit-scrollbar {
@@ -912,32 +913,32 @@ a.tile:hover {
   flex-shrink: 0;
   white-space: nowrap;
   padding: 0.5rem 0.9rem;
-  border-radius: 0.65rem;
+  border-radius: 0.45rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #97a2b6;
+  color: #97a4b3;
 }
 .tab-pill:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.045);
   color: #fff;
 }
 .tab-pill[aria-current="page"] {
   color: #fff;
-  background: linear-gradient(180deg, rgb(var(--accent) / 0.4), rgb(var(--accent) / 0.2));
-  box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.5);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-/* Buttons and table heads pick up the same depth. */
+/* Primary buttons stay flat brand green; table heads sit on the surface. */
 .btn-glow {
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 12px 24px -12px rgba(79, 70, 229, 0.9);
+  background: var(--brand-strong);
+  box-shadow: var(--shadow);
 }
 .btn-glow:hover:not(:disabled) {
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: #15694d;
 }
 thead tr {
-  background: rgb(var(--accent) / 0.09);
-  border-bottom: 1px solid rgb(var(--accent) / 0.3);
+  background: transparent;
+  border-bottom: 1px solid var(--line-strong);
 }
 
 /* ═════════════ Motion and flow ═════════════
@@ -974,15 +975,10 @@ main > div > :nth-child(n + 6) { animation-delay: 0.4s; }
   }
 }
 
-/* Banner: flowing colour, the pitch draws itself, a ball plays, waves roll. */
+/* Banner: static graphite panel, only the pitch lines draw once. */
 .home-banner {
-  background: linear-gradient(115deg, #0f3d3e, #132a52 28%, #2b2161 52%, #0f3a5c 76%, #0f3d3e);
-  background-size: 300% 100%;
-  animation: flow-gradient 16s ease-in-out infinite alternate;
-}
-@keyframes flow-gradient {
-  from { background-position: 0% 50%; }
-  to { background-position: 100% 50%; }
+  background: #10161d;
+  animation: none;
 }
 .pitch-line {
   stroke-dasharray: 1;
@@ -1005,35 +1001,34 @@ main > div > :nth-child(n + 6) { animation-delay: 0.4s; }
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent) / 0.16), transparent 65%);
-  transition: opacity 0.35s ease;
+  background: none;
 }
 .tile:hover::after,
 .shortcut:hover::after,
 .index-card:hover::after {
-  opacity: 1;
+  opacity: 0;
 }
 
-/* Springy hovers. */
+/* Restrained hovers. */
 .shortcut,
 .tile,
 .index-card {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.3s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .shortcut:hover {
-  transform: translateY(-3px);
+  transform: translateY(-1px);
 }
 .icon-badge {
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.2s ease;
 }
 .shortcut:hover .icon-badge {
-  transform: scale(1.08);
+  transform: none;
 }
 .index-link {
-  transition: translate 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 .index-link:hover {
-  translate: 3px 0;
+  translate: 0 0;
 }
 
 /* Sidebar: the highlight glides between pages. */
@@ -1042,28 +1037,25 @@ main > div > :nth-child(n + 6) { animation-delay: 0.4s; }
   top: 0;
   left: 0;
   margin: 0 !important;
-  border-radius: 0.7rem;
+  border-radius: 0.5rem;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, rgb(var(--accent) / 0.3), rgb(var(--accent) / 0.07));
-  box-shadow: inset 3px 0 0 rgb(var(--accent));
-  transition: transform 0.45s cubic-bezier(0.34, 1.3, 0.64, 1), width 0.3s ease, height 0.3s ease, opacity 0.2s ease;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 2px 0 0 rgb(var(--accent));
+  transition: transform 0.3s ease, width 0.25s ease, height 0.25s ease, opacity 0.2s ease;
 }
 .nav-link[aria-current="page"] {
   background: none;
   box-shadow: none;
 }
 .nav-link:hover .nav-icon {
-  scale: 1.2;
+  scale: 1;
 }
 .nav-icon {
-  transition: scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: none;
 }
 .tab-pill[aria-current="page"] {
-  animation: flow-tab 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-}
-@keyframes flow-tab {
-  from { scale: 0.85; opacity: 0.4; }
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1081,20 +1073,22 @@ main > div > :nth-child(n + 6) { animation-delay: 0.4s; }
    inverting the page. "white" is the ink used for hairlines and tints. */
 html[data-theme="light"] {
   color-scheme: light;
-  --background: #f3f6fb;
-  --foreground: #0f172a;
+  /* Warm paper light theme for the same Pitch & Slate system. */
+  --background: #f5f4ef;
+  --foreground: #11171c;
   --surface: #ffffff;
-  --surface-2: #f6f8fc;
-  --surface-3: #e9eef6;
-  --line: rgba(15, 23, 42, 0.11);
-  --line-strong: rgba(15, 23, 42, 0.22);
-  --brand: #2563eb;
-  --brand-soft: rgba(37, 99, 235, 0.1);
-  --pos: #047857;
-  --neg: #b91c1c;
-  --warn: #b45309;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-lift: 0 14px 30px -18px rgba(15, 23, 42, 0.28);
+  --surface-2: #f3f2ec;
+  --surface-3: #e9e7df;
+  --line: rgba(17, 23, 28, 0.11);
+  --line-strong: rgba(17, 23, 28, 0.22);
+  --brand: #0f6b4a;
+  --brand-strong: #0f5132;
+  --brand-soft: rgba(15, 107, 74, 0.1);
+  --pos: #1f7a56;
+  --neg: #b04a43;
+  --warn: #9a7425;
+  --shadow: 0 1px 2px rgba(17, 23, 28, 0.06);
+  --shadow-lift: 0 14px 30px -18px rgba(17, 23, 28, 0.24);
   --color-white: #0f172a;
   --color-neutral-100: #0f172a;
   --color-neutral-200: #1e293b;
@@ -1130,14 +1124,18 @@ html[data-theme="light"] {
   --color-sky-400: #0369a1;
   --color-sky-900: #e0f2fe;
   --color-sky-950: #eef8ff;
-  --color-blue-200: #1e40af;
-  --color-blue-300: #1d4ed8;
-  --color-blue-400: #2563eb;
+  --color-blue-200: #27425f;
+  --color-blue-300: #3d5f82;
+  --color-blue-400: #4a6d93;
 }
 html[data-theme="light"] body::before {
-  background:
-    radial-gradient(70rem 36rem at 85% -15%, rgba(99, 102, 241, 0.13), transparent 65%),
-    radial-gradient(54rem 32rem at 15% -10%, rgba(13, 148, 136, 0.11), transparent 62%);
+  background: radial-gradient(60rem 30rem at 85% -20%, rgba(15, 107, 74, 0.05), transparent 65%);
+}
+html[data-theme="light"] tbody tr:nth-child(even) {
+  background-color: rgba(17, 23, 28, 0.022);
+}
+html[data-theme="light"] tbody tr:hover {
+  background-color: rgba(17, 23, 28, 0.045);
 }
 html[data-theme="light"] :is(.glass, .glass-strong, .glass-accent, .tile, .shortcut, .index-card) {
   background: #fff;
@@ -1204,7 +1202,23 @@ html[data-theme="light"] .hero-title > svg {
   color: color-mix(in srgb, rgb(var(--accent)) 60%, #000);
 }
 html[data-theme="light"] .hero-title {
-  background: linear-gradient(100deg, rgb(var(--accent) / 0.2), rgb(var(--accent) / 0.05) 55%, #fff);
+  background: none;
+}
+html[data-theme="light"] .btn-glow:hover:not(:disabled) {
+  background: #0b4630;
+}
+html[data-theme="light"] .side-bg {
+  background: #ffffff;
+}
+html[data-theme="light"] .nav-glide {
+  background: rgba(17, 23, 28, 0.06);
+}
+html[data-theme="light"] .shortcut .icon-badge {
+  color: color-mix(in srgb, rgb(var(--accent)) 62%, #000);
+  background: rgb(var(--accent) / 0.13);
+}
+html[data-theme="light"] .shortcut {
+  background: #ffffff;
 }
 /* The home banner stays a dark, coloured hero in both themes. */
 html[data-theme="light"] .home-banner {
@@ -1225,39 +1239,18 @@ html[data-theme="light"] svg [stroke="#04070d"] {
   stroke: #fff;
 }
 
-/* ═════════════ Logo ═════════════ */
-.logo-aura {
-  position: relative;
-  display: inline-block;
-  isolation: isolate;
-}
-.logo-aura::before {
-  content: "";
-  position: absolute;
-  inset: -18%;
-  z-index: -1;
-  border-radius: 9999px;
-  background: conic-gradient(from 0deg, #2dd4bf, #3b82f6, #a855f7, #f59e0b, #2dd4bf);
-  filter: blur(8px);
-  animation: aura-spin 6s linear infinite, aura-breathe 3s ease-in-out infinite;
-}
-@keyframes aura-spin {
-  to { rotate: 360deg; }
-}
-@keyframes aura-breathe {
-  50% { opacity: 0.5; scale: 1.1; }
-}
+/* ═════════════ Logo ═════════════
+   Static square mark: deep pitch green, white geometric touchline "T" and
+   centre-circle ball. No aura, gradient or animation. */
 .logo-face {
-  width: 100%;
-  height: 100%;
-  border-radius: 28%;
-  background: linear-gradient(140deg, #0f766e, #1d4ed8 55%, #6d28d9);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-@media (prefers-reduced-motion: reduce) {
-  .logo-aura::before {
-    animation: none !important;
-  }
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #176b50;
+  color: #f5f7f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* ═════════════ Small marks (instead of emoji) ═════════════ */

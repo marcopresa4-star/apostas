@@ -165,13 +165,13 @@ export function Crest({ name, size = 28, teamId }: { name: string; size?: number
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold text-white ring-1 ring-white/25"
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-display font-semibold ring-1 ring-white/10"
       style={{
         width: size,
         height: size,
         fontSize: size * 0.38,
-        background: `linear-gradient(145deg, hsl(${h} 70% 48%), hsl(${(h + 40) % 360} 65% 28%))`,
-        boxShadow: `0 4px 14px -4px hsl(${h} 80% 50% / 0.6)`,
+        color: "#fff",
+        background: `hsl(${h} 24% 30%)`,
       }}
     >
       {initials}
