@@ -15,6 +15,11 @@ import {
   type PlayerSeasonRow,
   type PlayerSeasonSummary,
 } from "./playerStats";
+import {
+  parseMatchLineup,
+  type MatchLineup,
+  type MatchPlayersLoad,
+} from "./matchPlayers";
 
 type Json = Record<string, unknown>;
 const obj = (x: unknown): Json | null =>
@@ -42,6 +47,11 @@ async function retryBlocked<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+// Two teammates' histories share most of their match events. Without this
+// map, parallel players miss the cache at the same moment and hit SofaScore
+// twice for the same lineup/shotmap/incidents read.
+const inFlight = new Map<string, Promise<unknown>>();
+
 function readCached<T>(
   supabase: SupabaseClient,
   userId: string,
@@ -51,7 +61,15 @@ function readCached<T>(
   tracker?: StaleTracker,
   valid?: (v: unknown) => boolean
 ): Promise<T | null> {
-  return retryBlocked(() => cachedRead<T>(supabase, userId, key, ttlMs, fetch, tracker, valid));
+  const k = `${userId}|${key}`;
+  const running = inFlight.get(k);
+  if (running) return running as Promise<T | null>;
+  let p: Promise<T | null>;
+  p = retryBlocked(() => cachedRead<T>(supabase, userId, key, ttlMs, fetch, tracker, valid)).finally(() => {
+    if (inFlight.get(k) === p) inFlight.delete(k);
+  });
+  inFlight.set(k, p);
+  return p;
 }
 
 function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): Promise<R[]> {
@@ -99,8 +117,42 @@ export async function loadSofaPlayer(
   );
   const preferredYear = mainSeasonRow?.year ?? consideredEvents[0]?.seasonYear ?? "";
   const season = seasonRows ? summarizeSeason(seasonRows, preferredYear) : null;
+  const { games, missingSheet, didNotPlay } = await playerGamesForEvents(
+    supabase,
+    userId,
+    playerId,
+    info.teamId,
+    consideredEvents,
+    tracker
+  );
 
-  const results = await pool(consideredEvents, 4, async (ev) => {
+  return {
+    info,
+    season,
+    games,
+    considered: consideredEvents.length,
+    missingSheet,
+    didNotPlay,
+    mainTournamentId: info.mainTournamentId,
+    mainTournamentName: info.mainTournamentName,
+    stale: tracker.stale,
+  };
+}
+
+// Reads one player's match line for the given finished events. `withShots`
+// can be turned off for the match-report table, which only needs sheet stats
+// and cards (saves a shotmap read per event).
+async function playerGamesForEvents(
+  supabase: SupabaseClient,
+  userId: string,
+  playerId: number,
+  fallbackTeamId: number | null,
+  events: SlimPlayerEvent[],
+  tracker: StaleTracker,
+  opts: { maxGames?: number; withShots?: boolean } = {}
+): Promise<{ games: PlayerGame[]; missingSheet: number; didNotPlay: number }> {
+  const withShots = opts.withShots !== false;
+  const results = await pool(events, 4, async (ev) => {
     const lineup = await eventLineups(supabase, userId, ev.id, tracker).catch((err) => {
       if (err instanceof ScraperOffline) throw err;
       return { players: null };
@@ -112,7 +164,7 @@ export async function loadSofaPlayer(
 
     // Which side played for: use the lineup row's team id (survives transfers
     // better than the player's current club).
-    const teamId = row.teamId ?? info.teamId;
+    const teamId = row.teamId ?? fallbackTeamId;
     let isHome = true;
     if (teamId !== null && ev.homeId !== null) isHome = teamId === ev.homeId;
     else if (teamId !== null && ev.awayId !== null) isHome = teamId !== ev.awayId;
@@ -125,12 +177,14 @@ export async function loadSofaPlayer(
         if (err instanceof ScraperOffline) throw err;
         return { byPlayer: null };
       }),
-      row.totalShots === 0
-        ? Promise.resolve({ byPlayer: { [String(playerId)]: ZERO_SHOTS } as Record<string, ShotAgg> })
-        : eventShotAgg(supabase, userId, ev.id, tracker).catch((err) => {
-            if (err instanceof ScraperOffline) throw err;
-            return { byPlayer: {} as Record<string, ShotAgg> };
-          }),
+      !withShots
+        ? Promise.resolve({ byPlayer: {} as Record<string, ShotAgg> })
+        : row.totalShots === 0
+          ? Promise.resolve({ byPlayer: { [String(playerId)]: ZERO_SHOTS } as Record<string, ShotAgg> })
+          : eventShotAgg(supabase, userId, ev.id, tracker).catch((err) => {
+              if (err instanceof ScraperOffline) throw err;
+              return { byPlayer: {} as Record<string, ShotAgg> };
+            }),
     ]);
     const cards = cardsData.byPlayer ? (cardsData.byPlayer[String(playerId)] ?? { yellow: 0, red: 0 }) : null;
     const shot = shotsData.byPlayer[String(playerId)] ?? null;
@@ -180,22 +234,79 @@ export async function loadSofaPlayer(
     return { kind: "game" as const, game };
   });
 
-  const games = results
+  const all = results
     .flatMap((r) => (r.kind === "game" ? [r.game] : []))
     .sort((a, b) => b.timestamp - a.timestamp);
+  const games = opts.maxGames !== undefined ? all.slice(0, opts.maxGames) : all;
   const missingSheet = results.filter((r) => r.kind === "missing").length;
   const didNotPlay = results.filter((r) => r.kind === "didNotPlay").length;
+  return { games, missingSheet, didNotPlay };
+}
 
+// ---- match report: probable/confirmed lineups + player market samples -----
+
+const MATCH_LINEUP_TTL = 30 * 60_000;
+const MATCH_EVENTS = 14;
+const MATCH_GAMES = 10;
+
+async function matchLineup(
+  supabase: SupabaseClient,
+  userId: string,
+  eventId: number,
+  tracker: StaleTracker
+): Promise<MatchLineup | null> {
+  const key = `matchlineup:${eventId}`;
+  return readCached<MatchLineup>(
+    supabase,
+    userId,
+    key,
+    MATCH_LINEUP_TTL,
+    async () => parseMatchLineup(await sofaRaw<unknown>(`/event/${eventId}/lineups`)),
+    tracker,
+    (v): boolean => !!v && typeof v === "object" && Array.isArray((v as MatchLineup).home)
+  );
+}
+
+// Loads the predicted/confirmed XI for an upcoming match and, for each
+// starter, the last up-to-10 games with a player sheet (fouls, shots, goals,
+// cards). Shared events are fetched once and cached 30 days, so the second
+// visit or a teammate's page reuses everything.
+export async function loadMatchPlayers(
+  supabase: SupabaseClient,
+  userId: string,
+  eventId: number
+): Promise<MatchPlayersLoad | null> {
+  const tracker: StaleTracker = { stale: false };
+  const lineup = await matchLineup(supabase, userId, eventId, tracker);
+  if (!lineup) return null;
+  const starters = [...lineup.home, ...lineup.away];
+  if (starters.length === 0) {
+    return {
+      confirmed: lineup.confirmed,
+      players: [],
+      stale: tracker.stale,
+      consideredEvents: MATCH_EVENTS,
+      maxGames: MATCH_GAMES,
+    };
+  }
+  const players = await pool(starters, 3, async (p) => {
+    const events = await playerEvents(supabase, userId, p.id, tracker).catch((err) => {
+      if (err instanceof ScraperOffline) throw err;
+      return [];
+    });
+    const considered = events.slice(0, MATCH_EVENTS);
+    const { games } = await playerGamesForEvents(supabase, userId, p.id, p.teamId, considered, tracker, {
+      maxGames: MATCH_GAMES,
+      withShots: false,
+    });
+    return { ...p, games };
+  });
   return {
-    info,
-    season,
-    games,
-    considered: consideredEvents.length,
-    missingSheet,
-    didNotPlay,
-    mainTournamentId: info.mainTournamentId,
-    mainTournamentName: info.mainTournamentName,
+    confirmed: lineup.confirmed,
+    players,
     stale: tracker.stale,
+    consideredEvents: MATCH_EVENTS,
+    maxGames: MATCH_GAMES,
   };
 }
 

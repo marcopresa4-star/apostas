@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Crest, ProbBar } from "./ui";
 import OddChecker, { type OddMarket } from "./OddChecker";
 import CalibrationLogger from "./CalibrationLogger";
@@ -1388,6 +1388,7 @@ export default function MatchupReport({
   realOpenByKey,
   tables,
   tune,
+  playersSection,
 }: {
   matches: PlayedMatch[];
   // Older seasons, for the head to head only.
@@ -1432,6 +1433,8 @@ export default function MatchupReport({
   // Official standings tables (overall first) for the mini-table: official
   // points with our ratings, instead of counting our own fixtures.
   tables?: { name: string; rows: OfficialStanding[] }[];
+  // Streamed "Jogadores do jogo" block (lineups + player market frequencies).
+  playersSection?: ReactNode;
 }) {
   const adjusted = isAdjusted(adjust.home, adjust.away) || venueWeight > 0;
   const ratio = strengthRatio(adjust.home, adjust.away);
@@ -1684,6 +1687,8 @@ export default function MatchupReport({
       )}
 
       {priced.length > 0 && <ValueHunt items={priced} />}
+
+      {playersSection}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {groups.map((g) => (

@@ -41,6 +41,7 @@ import { lastLeagueGameDate, nextLeagueGameDate, headToHead } from "@/lib/footba
 import { daysBetween, encodeExtra, parseExtras, restFor, type LastGame } from "@/lib/extraGames";
 import MatchupForm, { type AdjustValues } from "@/components/MatchupForm";
 import MatchupReport from "@/components/MatchupReport";
+import MatchPlayersLoader from "@/components/MatchPlayersLoader";
 import EstatisticasTabs from "@/components/EstatisticasTabs";
 import { first, todayISO as todayOf } from "@/lib/searchParams";
 import { ADJUST_KEYS, adjustFromParams } from "@/lib/adjustments";
@@ -432,6 +433,9 @@ async function CompararBody({
   // upcoming lists (same orientation only — flipped sides would invert 1X2).
   let realByKey: Record<string, number> = {};
   let realOpenByKey: Record<string, number> = {};
+  // Event id of the selected fixture, also used by the streamed player markets
+  // block (probable/confirmed lineup + each starter's recent sheets).
+  let matchEventId: number | null = null;
   const fillRealOdds = async (uid: string, eventId: number): Promise<void> => {
     const parsed = await eventOdds(supabase, uid, eventId, HOUR_MS).catch(() => null);
     if (!parsed) return;
@@ -477,6 +481,7 @@ async function CompararBody({
     const fx = data.fixtures.find((f) => f.team1 === casa && f.team2 === fora && f.date === matchDate);
     const eventId = fx ? fixtureEventId(fx) : null;
     if (eventId) {
+      matchEventId = eventId;
       await fillRealOdds(userId, eventId);
     }
   } else if (useSofaIntl && data && userId && casa && fora) {
@@ -499,7 +504,10 @@ async function CompararBody({
     ).catch(() => []);
     const same = upcoming.filter((g) => g.home === casa && g.away === fora);
     const fx = (matchDate ? same.find((g) => g.date === matchDate) : undefined) ?? same[0] ?? null;
-    if (fx) await fillRealOdds(userId, fx.id);
+    if (fx) {
+      matchEventId = fx.id;
+      await fillRealOdds(userId, fx.id);
+    }
   }
   // Profile of each side over its last league games: goal timing per 15' (when
   // it scores and concedes) and corners/cards (full time and first half).
@@ -671,6 +679,26 @@ async function CompararBody({
           realOpenByKey={realOpenByKey}
           tables={sofaTables.length > 0 ? sofaTables : undefined}
           tune={tune}
+          playersSection={
+            matchEventId && userId ? (
+              <Suspense
+                key={matchEventId}
+                fallback={
+                  <div className="glass p-4 text-xs text-neutral-500">
+                    A carregar os onzes e os mercados de jogador… (a primeira vez lê os últimos jogos de cada
+                    titular; depois fica em cache)
+                  </div>
+                }
+              >
+                <MatchPlayersLoader
+                  userId={userId}
+                  eventId={matchEventId}
+                  homeName={casa}
+                  awayName={fora}
+                />
+              </Suspense>
+            ) : undefined
+          }
         />
       )}
 
