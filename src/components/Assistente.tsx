@@ -206,7 +206,7 @@ export default function Assistente() {
   };
 
   return (
-    <div className="fixed top-1.5 right-4 z-50 flex flex-col items-end lg:top-4">
+    <div className="assistant-fab fixed top-1.5 right-4 z-50 flex flex-col items-end lg:top-4">
       <button
         type="button"
         onClick={() => setAberto((a) => !a)}

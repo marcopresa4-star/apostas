@@ -464,8 +464,11 @@ tbody tr:hover {
 html[data-embed="1"] .shell-pad {
   padding-left: 0;
 }
-html[data-embed="1"] .mobile-nav {
-  display: none;
+html[data-embed="1"] .mobile-nav,
+html[data-embed="1"] .side,
+html[data-embed="1"] header.sticky,
+html[data-embed="1"] .assistant-fab {
+  display: none !important;
 }
 .mobile-nav a,
 .mobile-nav button {

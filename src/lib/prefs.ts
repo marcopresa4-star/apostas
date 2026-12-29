@@ -29,4 +29,4 @@ export function toggleNavMode(): void {
   setNavMode(document.documentElement.dataset.nav === "rail" ? "full" : "rail");
 }
 
-export const PREFS_SCRIPT = `try{var d=document.documentElement,s=localStorage;var t=s.getItem('apostas:theme');if(t==='light')d.dataset.theme=t;if(s.getItem('apostas:nav')==='rail')d.dataset.nav='rail'}catch(e){}`;
+export const PREFS_SCRIPT = `try{var d=document.documentElement,s=localStorage;var t=s.getItem('apostas:theme');if(t==='light')d.dataset.theme=t;if(s.getItem('apostas:nav')==='rail')d.dataset.nav='rail';if(new URLSearchParams(location.search).get('embed')==='1')d.dataset.embed='1'}catch(e){}`;

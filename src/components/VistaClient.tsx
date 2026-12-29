@@ -89,8 +89,9 @@ export default function VistaClient() {
   const [right, setRight] = useState("");
 
   return (
-    // Break out of the page max-width: the split uses the full viewport.
-    <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-1">
+    // Stay inside the page area: a w-screen breakout here slid the panels
+    // under the fixed sidebar and created a horizontal scrollbar.
+    <div className="w-full min-w-0">
       <div className="flex min-h-0 flex-col gap-2 lg:h-[calc(100vh-9rem)] lg:flex-row">
       <Panel side="Esquerda" value={left} onChange={setLeft} />
       <div className="flex shrink-0 items-center justify-center">
