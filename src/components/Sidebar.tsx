@@ -139,7 +139,7 @@ export default function Sidebar({
         </button>
         <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
           <Logo className="h-8 w-8" />
-          <span className="title-glow">Conde Analysis</span>
+          <span className="title-glow">Touchline</span>
         </Link>
         <button
           type="button"
@@ -168,7 +168,7 @@ export default function Sidebar({
           <Link href="/" className="flex items-center gap-3">
             <Logo className="h-10 w-10 shrink-0" />
             <span className="rail-hide leading-none">
-              <span className="title-glow block font-display text-lg font-bold tracking-tight">Conde Analysis</span>
+              <span className="title-glow block font-display text-lg font-bold tracking-tight">Touchline</span>
             </span>
           </Link>
           <button

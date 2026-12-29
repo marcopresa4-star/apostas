@@ -14,7 +14,7 @@ export default function LoginPage() {
       <div className="glass-strong w-full max-w-sm p-8">
         <Logo className="mx-auto mb-7 h-24 w-24" />
         <h1 className="mb-1 text-center font-display text-3xl font-extrabold tracking-tight text-neutral-100">
-          <span className="title-glow">Conde Analysis</span>
+          <span className="title-glow">Touchline</span>
         </h1>
         <p className="mb-6 text-center text-sm text-neutral-400">
           Inicia sessão para gerir as tuas apostas.

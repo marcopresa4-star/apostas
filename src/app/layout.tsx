@@ -21,8 +21,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Conde Analysis",
-  description: "Registo pessoal de apostas desportivas",
+  title: "Touchline",
+  description: "Análise de futebol e registo pessoal de apostas desportivas",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
