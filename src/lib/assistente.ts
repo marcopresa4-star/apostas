@@ -198,6 +198,7 @@ const NAV: { match: RegExp; label: string; href: string }[] = [
   { match: /\bvalue\b|apostas de valor/, label: "Apostas de valor", href: "/value" },
   { match: /previso/, label: "Previsões", href: "/previsoes" },
   { match: /calibra/, label: "Calibração", href: "/estatisticas/calibracao" },
+  { match: /jogador/, label: "Análise jogador", href: "/estatisticas/jogador" },
   { match: /equipa/, label: "Análise equipa", href: "/estatisticas/equipa" },
   { match: /feed/, label: "Feed", href: "/feed" },
   { match: /ao vivo|calculadora/, label: "Ao vivo agora", href: "/estatisticas/ao-vivo" },

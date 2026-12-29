@@ -49,6 +49,27 @@ export function parseSofascoreId(input: string): number | null {
   return null;
 }
 
+// Player page links pasted from SofaScore:
+//   https://www.sofascore.com/football/player/santiago-gimenez/892141
+//   https://www.sofascore.com/player/santiago-gimenez/892141
+// A bare numeric id is also accepted. Links to matches/teams are rejected
+// here (no /player/ segment) so they cannot silently open another entity.
+export function parseSofaPlayerId(input: string): number | null {
+  const text = input.trim();
+  if (!text) return null;
+  if (/^\d{5,}$/.test(text)) return Number.parseInt(text, 10);
+  try {
+    const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    if (!/(?:^|\/)player(?:\/|$)/i.test(url.pathname)) return null;
+    const tail = /\/player\/(?:[^/]+\/)?(\d{5,})(?:\/)?$/i.exec(url.pathname.replace(/\/+$/, ""));
+    if (tail) return Number.parseInt(tail[1], 10);
+    const explicit = /id:(\d{5,})/i.exec(`${url.pathname}${url.hash}`);
+    return explicit ? Number.parseInt(explicit[1], 10) : null;
+  } catch {
+    return null;
+  }
+}
+
 // Is this SofaScore incident a real goal? `inGamePenalty` is BOTH the scored
 // spot-kick and the missed/saved/post one — only incidentClass separates
 // them, and a missed penalty rendered as a goal lies next to the score (the

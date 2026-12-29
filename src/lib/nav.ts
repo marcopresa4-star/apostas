@@ -31,6 +31,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/estatisticas", label: "Comparar equipas", icon: "scale" },
       { href: "/estatisticas/equipa", label: "Análise equipa", icon: "search" },
+      { href: "/estatisticas/jogador", label: "Análise jogador", icon: "search" },
       { href: "/estatisticas/jogos-dia", label: "Jogos por dia", icon: "calendar" },
       { href: "/estatisticas/jornada", label: "Jogos da jornada", icon: "rounds" },
       { href: "/estatisticas/classificacao", label: "Classificação e força", icon: "chart" },
