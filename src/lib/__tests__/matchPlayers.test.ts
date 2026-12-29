@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   MATCH_MARKET_GROUPS,
   bookOddValue,
+  matchGoalkeeperMarketRows,
   matchMarketRows,
   parseBookOdd,
   parseMatchLineup,
@@ -79,6 +80,14 @@ describe("matchMarketRows", () => {
     expect(labels).toContain("1+ falta cometida");
     expect(labels).toContain("1+ cartão amarelo");
     expect(labels).not.toContain("1+ remate de pé esquerdo");
+  });
+
+  it("exposes goalkeeper-only markets separately", () => {
+    const rows = matchGoalkeeperMarketRows([]);
+    expect(rows.length).toBeGreaterThan(5);
+    expect(rows.every((r) => r.group === "Guarda-redes")).toBe(true);
+    expect(rows.map((r) => r.label)).toContain("1+ defesa");
+    expect(rows.map((r) => r.label)).toContain("Jogo sem sofrer golos");
   });
 });
 

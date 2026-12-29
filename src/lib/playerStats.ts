@@ -63,6 +63,17 @@ export interface PlayerGame {
   // From the incidents (null when that game has no incidents feed).
   yellow: number | null;
   red: number | null;
+  // Goalkeeper sheet stats: only filled for players whose lineup position is
+  // "G" (null for outfielders and for old games without a keeper sheet, so
+  // those games stay out of the goalkeeper markets instead of counting zero).
+  saves: number | null;
+  goalsConceded: number | null;
+  penaltySave: number | null;
+  penaltyFaced: number | null;
+  highClaims: number | null;
+  punches: number | null;
+  savedInsideBox: number | null;
+  goalsPrevented: number | null;
 }
 
 export interface PlayerSeasonStats {
@@ -77,6 +88,15 @@ export interface PlayerSeasonStats {
   yellow: number;
   red: number;
   xg: number;
+  // Goalkeeper season totals (zero for outfielders).
+  saves: number;
+  cleanSheets: number;
+  goalsConceded: number;
+  goalsPrevented: number;
+  highClaims: number;
+  punches: number;
+  penaltySaves: number;
+  penaltyFaced: number;
 }
 
 export interface PlayerSeasonRow {
@@ -150,6 +170,14 @@ export function summarizeSeason(rows: PlayerSeasonRow[], preferredYear?: string)
     yellow: 0,
     red: 0,
     xg: 0,
+    saves: 0,
+    cleanSheets: 0,
+    goalsConceded: 0,
+    goalsPrevented: 0,
+    highClaims: 0,
+    punches: 0,
+    penaltySaves: 0,
+    penaltyFaced: 0,
   };
   for (const r of picked) {
     const s = r.stats;
@@ -164,6 +192,14 @@ export function summarizeSeason(rows: PlayerSeasonRow[], preferredYear?: string)
     out.yellow += s.yellow;
     out.red += s.red;
     out.xg += s.xg;
+    out.saves += s.saves;
+    out.cleanSheets += s.cleanSheets;
+    out.goalsConceded += s.goalsConceded;
+    out.goalsPrevented += s.goalsPrevented;
+    out.highClaims += s.highClaims;
+    out.punches += s.punches;
+    out.penaltySaves += s.penaltySaves;
+    out.penaltyFaced += s.penaltyFaced;
     if (r.tournamentName && !out.tournaments.includes(r.tournamentName)) {
       out.tournaments.push(r.tournamentName);
     }
@@ -209,6 +245,46 @@ export function playerMarkets(games: PlayerGame[]): MarketRow[] {
     row("Pé e cabeça", "1+ remate de cabeça", games, (g) => (g.head === null ? null : g.head >= 1)),
     row("Cartões", "1+ cartão amarelo", games, (g) => (g.yellow === null ? null : g.yellow >= 1)),
   ];
+}
+
+// Goalkeeper-only markets. Games without keeper sheet stats (saves === null)
+// are skipped per row, so the sample is the number of keeper sheets read.
+export function goalkeeperMarkets(games: PlayerGame[]): MarketRow[] {
+  const line = (label: string, hit: (g: PlayerGame) => boolean | null): MarketRow =>
+    row("Guarda-redes", label, games, hit);
+  const withSaves = (g: PlayerGame): number | null => g.saves;
+  return [
+    line("1+ defesa", (g) => (withSaves(g) === null ? null : g.saves! >= 1)),
+    line("2+ defesas", (g) => (withSaves(g) === null ? null : g.saves! >= 2)),
+    line("3+ defesas", (g) => (withSaves(g) === null ? null : g.saves! >= 3)),
+    line("4+ defesas", (g) => (withSaves(g) === null ? null : g.saves! >= 4)),
+    line("Jogo sem sofrer golos", (g) => (g.goalsConceded === null ? null : g.goalsConceded === 0)),
+    line("1+ golo sofrido", (g) => (g.goalsConceded === null ? null : g.goalsConceded >= 1)),
+    line("2+ golos sofridos", (g) => (g.goalsConceded === null ? null : g.goalsConceded >= 2)),
+    line("1+ defesa de penalty", (g) => (g.penaltySave === null ? null : g.penaltySave >= 1)),
+    line("1+ saída em cruzamento", (g) => (g.highClaims === null ? null : g.highClaims >= 1)),
+    line("1+ soco", (g) => (g.punches === null ? null : g.punches >= 1)),
+    line("1+ defesa dentro da área", (g) => (g.savedInsideBox === null ? null : g.savedInsideBox >= 1)),
+  ];
+}
+
+// Games with keeper sheet stats (defesas/golos sofridos denominators).
+export function goalkeeperSample(games: PlayerGame[]): PlayerGame[] {
+  return games.filter((g) => g.saves !== null);
+}
+
+// Percentage of shots on target faced that the keeper saved:
+// saves / (saves + goals conceded). Null without keeper data.
+export function savePercentage(games: PlayerGame[]): number | null {
+  let saves = 0;
+  let conceded = 0;
+  for (const g of games) {
+    if (g.saves === null || g.goalsConceded === null) continue;
+    saves += g.saves;
+    conceded += g.goalsConceded;
+  }
+  const faced = saves + conceded;
+  return faced > 0 ? saves / faced : null;
 }
 
 // Games with a shotmap (body parts/xG) and with an incidents feed (cards).

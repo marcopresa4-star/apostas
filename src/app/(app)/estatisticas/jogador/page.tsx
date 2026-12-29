@@ -28,7 +28,8 @@ export default async function JogadorPage({
       </h1>
       <p className="mb-4 max-w-4xl text-sm text-neutral-500">
         Cola o link do jogador no SofaScore e vê faltas, remates, pé esquerdo/direito, cabeça, xG, cartões e os
-        mercados que esses números já cumpriram.
+        mercados que esses números já cumpriram. Para guarda-redes mostra defesas, golos sofridos, jogos sem sofrer
+        golos, % defesas, penalties, saídas em cruzamento e socos.
       </p>
       <EstatisticasTabs />
 

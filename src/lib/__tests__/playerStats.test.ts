@@ -3,7 +3,10 @@ import {
   average,
   averageNullable,
   filterPlayerGames,
+  goalkeeperMarkets,
+  goalkeeperSample,
   playerMarkets,
+  savePercentage,
   summarizeSeason,
   type PlayerGame,
   type PlayerSeasonRow,
@@ -52,6 +55,14 @@ function game(over: Partial<PlayerGame> = {}): PlayerGame {
     xg: 0.2,
     yellow: 0,
     red: 0,
+    saves: null,
+    goalsConceded: null,
+    penaltySave: null,
+    penaltyFaced: null,
+    highClaims: null,
+    punches: null,
+    savedInsideBox: null,
+    goalsPrevented: null,
     ...over,
   };
 }
@@ -115,6 +126,55 @@ describe("playerMarkets", () => {
   });
 });
 
+describe("goalkeeperMarkets", () => {
+  const keeper = (over: Partial<PlayerGame> = {}): PlayerGame =>
+    game({
+      saves: 2,
+      goalsConceded: 1,
+      penaltySave: 0,
+      penaltyFaced: 0,
+      highClaims: 1,
+      punches: 0,
+      savedInsideBox: 1,
+      goalsPrevented: 0.4,
+      ...over,
+    });
+
+  it("computes saves, clean sheets and keeper-only lines, skipping outfield rows", () => {
+    const games = [
+      keeper({
+        eventId: 1,
+        saves: 3,
+        goalsConceded: 0,
+        penaltySave: 1,
+        penaltyFaced: 1,
+        highClaims: 2,
+        punches: 1,
+      }),
+      keeper({ eventId: 2, saves: 0, goalsConceded: 2, highClaims: 0 }),
+      game({ eventId: 3 }), // no keeper sheet (saves null): stays out
+    ];
+    const rows = goalkeeperMarkets(games);
+    const byLabel = (label: string) => rows.find((r) => r.label === label)!;
+    expect(rows.every((r) => r.group === "Guarda-redes" && r.sample === 2)).toBe(true);
+    expect(byLabel("1+ defesa")).toMatchObject({ sample: 2, hits: 1, rate: 0.5, fair: 2 });
+    expect(byLabel("3+ defesas")).toMatchObject({ sample: 2, hits: 1 });
+    expect(byLabel("4+ defesas")).toMatchObject({ sample: 2, hits: 0, fair: null });
+    expect(byLabel("Jogo sem sofrer golos")).toMatchObject({ sample: 2, hits: 1 });
+    expect(byLabel("2+ golos sofridos")).toMatchObject({ sample: 2, hits: 1 });
+    expect(byLabel("1+ defesa de penalty")).toMatchObject({ sample: 2, hits: 1 });
+    expect(byLabel("1+ saída em cruzamento")).toMatchObject({ sample: 2, hits: 1 });
+    expect(byLabel("1+ soco")).toMatchObject({ sample: 2, hits: 1 });
+    expect(goalkeeperSample(games)).toHaveLength(2);
+  });
+
+  it("computes save percentage only from games with keeper data", () => {
+    const games = [keeper({ saves: 3, goalsConceded: 2 }), game({ eventId: 2 })];
+    expect(savePercentage(games)).toBeCloseTo(0.6, 6);
+    expect(savePercentage([game()])).toBeNull();
+  });
+});
+
 describe("summarizeSeason", () => {
   const row = (year: string, tournament: string, goals: number): PlayerSeasonRow => ({
     year,
@@ -133,6 +193,14 @@ describe("summarizeSeason", () => {
       yellow: 0,
       red: 0,
       xg: 0.5,
+      saves: 0,
+      cleanSheets: 0,
+      goalsConceded: 0,
+      goalsPrevented: 0,
+      highClaims: 0,
+      punches: 0,
+      penaltySaves: 0,
+      penaltyFaced: 0,
     },
   });
 

@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { average, filterPlayerGames, type PlayerGame } from "@/lib/playerStats";
+import {
+  average,
+  averageNullable,
+  filterPlayerGames,
+  goalkeeperSample,
+  type PlayerGame,
+} from "@/lib/playerStats";
 import {
   MATCH_DEFAULT_MARKET,
+  MATCH_GK_DEFAULT_MARKET,
   bookOddValue,
+  matchGoalkeeperMarketRows,
   matchMarketRows,
   parseBookOdd,
   type MatchPlayerRow,
@@ -18,6 +26,7 @@ const fairOdd = (fare: number | null): string =>
   fare === null ? "—" : fare.toFixed(2).replace(".", ",");
 const evText = (ev: number): string => `${ev > 0 ? "+" : ""}${(ev * 100).toFixed(1).replace(".", ",")}%`;
 const minutesText = (v: number | null): string => (v === null ? "—" : String(Math.round(v)));
+const avgText = (v: number | null): string => (v === null ? "—" : v.toFixed(1).replace(".", ","));
 const posLabel = (p: string): string => POS[p] ?? p;
 
 type SortKey = "rate" | "sample" | "name" | "minutes" | "value";
@@ -108,7 +117,13 @@ export default function MatchPlayers({
   homeName: string;
   awayName: string;
 }) {
-  const markets = useMemo(() => matchMarketRows([]), []);
+  const hasKeepers = useMemo(() => players.some((p) => p.position === "G"), [players]);
+  const [role, setRole] = useState<"field" | "gk">("field");
+  const isGkMode = role === "gk" && hasKeepers;
+  const markets = useMemo(
+    () => (isGkMode ? matchGoalkeeperMarketRows([]) : matchMarketRows([])),
+    [isGkMode]
+  );
   const [marketLabel, setMarketLabel] = useState(
     markets.some((m) => m.label === MATCH_DEFAULT_MARKET) ? MATCH_DEFAULT_MARKET : markets[0]?.label ?? ""
   );
@@ -123,6 +138,11 @@ export default function MatchPlayers({
   const activeCompetition = hasCompetition && competition === "main" ? "main" : "all";
   const n = Math.min(lastN, maxGames);
 
+  const changeRole = (next: "field" | "gk") => {
+    setRole(next);
+    setMarketLabel(next === "gk" ? MATCH_GK_DEFAULT_MARKET : MATCH_DEFAULT_MARKET);
+  };
+
   const groups = useMemo(() => {
     const out: { group: string; labels: string[] }[] = [];
     for (const m of markets) {
@@ -134,31 +154,52 @@ export default function MatchPlayers({
   }, [markets]);
 
   const rows = useMemo(() => {
-    return players.map((p) => {
-      const games: PlayerGame[] = filterPlayerGames(p.games, {
-        lastN: n,
-        venue,
-        competition: activeCompetition,
-        mainTournamentId,
+    return players
+      .filter((p) => (isGkMode ? p.position === "G" : p.position !== "G"))
+      .map((p) => {
+        const games: PlayerGame[] = filterPlayerGames(p.games, {
+          lastN: n,
+          venue,
+          competition: activeCompetition,
+          mainTournamentId,
+        });
+        const marketRows = isGkMode ? matchGoalkeeperMarketRows(games) : matchMarketRows(games);
+        const market = marketRows.find((m) => m.label === marketLabel) ?? null;
+        const minutes = average(games, (g) => g.minutes, "game");
+        const keeperGames = goalkeeperSample(games);
+        const cleanGames = keeperGames.filter((g) => g.goalsConceded === 0);
+        const savesAvg = averageNullable(keeperGames, (g) => g.saves, "game");
+        const concededAvg = averageNullable(keeperGames, (g) => g.goalsConceded, "game");
+        const key = `${role}|${marketLabel}|${p.id}`;
+        const rawOdd = bookOdds[key] ?? "";
+        const odd = parseBookOdd(rawOdd);
+        const value = bookOddValue(market?.rate ?? 0, market?.sample ?? 0, odd);
+        return {
+          p,
+          gameCount: games.length,
+          keeperSample: keeperGames.length,
+          cleanRate: keeperGames.length > 0 ? cleanGames.length / keeperGames.length : null,
+          savesAvg,
+          concededAvg,
+          market,
+          minutes,
+          key,
+          rawOdd,
+          odd,
+          value,
+        };
       });
-      const market = matchMarketRows(games).find((m) => m.label === marketLabel) ?? null;
-      const minutes = average(games, (g) => g.minutes, "game");
-      const key = `${marketLabel}|${p.id}`;
-      const rawOdd = bookOdds[key] ?? "";
-      const odd = parseBookOdd(rawOdd);
-      const value = bookOddValue(market?.rate ?? 0, market?.sample ?? 0, odd);
-      return {
-        p,
-        gameCount: games.length,
-        market,
-        minutes,
-        key,
-        rawOdd,
-        odd,
-        value,
-      };
-    });
-  }, [players, n, venue, activeCompetition, mainTournamentId, marketLabel, bookOdds]);
+  }, [
+    players,
+    isGkMode,
+    role,
+    n,
+    venue,
+    activeCompetition,
+    mainTournamentId,
+    marketLabel,
+    bookOdds,
+  ]);
 
   const sorted = useMemo(() => {
     const flip = dir === "asc" ? 1 : -1;
@@ -218,7 +259,10 @@ export default function MatchPlayers({
             Jogadores do jogo · mercados de jogador
           </h3>
           <p className="mt-0.5 text-[11px] text-neutral-500">
-            {players.length} {players.length === 1 ? "titular" : "titulares"} ·{" "}
+            {isGkMode
+              ? `${rows.length} ${rows.length === 1 ? "guarda-redes titular" : "guarda-redes titulares"}`
+              : `${rows.length} ${rows.length === 1 ? "jogador de campo" : "jogadores de campo"}`}{" "}
+            ·{" "}
             <span className={confirmed ? "text-emerald-400" : "text-amber-300"}>
               onze {confirmed ? "confirmado" : "provável"}
             </span>
@@ -233,6 +277,17 @@ export default function MatchPlayers({
       </div>
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
+        {hasKeepers && (
+          <ToggleGroup
+            label="Posição"
+            value={role}
+            onChange={changeRole}
+            options={[
+              { value: "field", label: "Jogadores de campo" },
+              { value: "gk", label: "Guarda-redes" },
+            ]}
+          />
+        )}
         <label className="flex min-w-[220px] flex-col gap-1 text-[11px] text-neutral-500">
           Mercado
           <select
@@ -285,11 +340,14 @@ export default function MatchPlayers({
       </div>
 
       <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-        Frequência real nos últimos {n} jogos com ficha de cada titular
+        {isGkMode
+          ? "Mercados próprios de guarda-redes (defesas, golos sofridos, jogos sem sofrer, penalties, saídas e socos). "
+          : "Mercados de jogador de campo (faltas, remates, cartões); os guarda-redes têm separador próprio. "}
+        Frequência real nos últimos {n} jogos com ficha
         {venue !== "all" && ` (${venue === "home" ? "em casa" : "fora"})`}
         {activeCompetition === "main" && mainTournamentName && ` (${mainTournamentName})`} — lidos até{" "}
         {consideredEvents} jogos do SofaScore; quem não jogou ou não tinha ficha fica fora, não conta como
-        zero. Cartões usam só os jogos com feed de incidentes. Odd justa = 1 ÷ frequência. Escreve a odd da
+        zero. {isGkMode ? "Defesas/jogo e golos sofridos/jogo contam só jogos com ficha de guarda-redes." : "Cartões usam só os jogos com feed de incidentes."} Odd justa = 1 ÷ frequência. Escreve a odd da
         casa em «Odd casa» para ver o valor (EV = frequência × odd − 1; verde = positivo). Clica no nome para
         abrir a análise completa.
         {positiveValues > 0 && (
@@ -300,15 +358,22 @@ export default function MatchPlayers({
       </p>
 
       {sorted.length === 0 ? (
-        <p className="mt-3 text-sm text-neutral-500">Sem titulares disponíveis para este jogo.</p>
+        <p className="mt-3 text-sm text-neutral-500">
+          {isGkMode
+            ? "Sem guarda-redes titulares disponíveis para este jogo."
+            : "Sem jogadores de campo disponíveis para este jogo."}
+        </p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className={`w-full text-left text-sm ${isGkMode ? "min-w-[1050px]" : "min-w-[900px]"}`}>
             <thead className="text-[11px] uppercase tracking-wide text-neutral-500">
               <tr className="border-b border-white/[0.06]">
                 <SortableTh label="Jogador" {...sortState("name")} />
                 <th className="py-1.5 pr-3 font-medium">Equipa</th>
                 <th className="py-1.5 pr-3 font-medium">Pos.</th>
+                {isGkMode && <th className="py-1.5 pr-3 text-right font-medium">Defesas/j</th>}
+                {isGkMode && <th className="py-1.5 pr-3 text-right font-medium">Sofridos/j</th>}
+                {isGkMode && <th className="py-1.5 pr-3 text-right font-medium">Sem sofrer</th>}
                 <SortableTh label="Min. médios" {...sortState("minutes")} align="right" />
                 <SortableTh label="Frequência" {...sortState("rate")} align="right" />
                 <th className="py-1.5 pr-3 text-right font-medium">Odd justa</th>
@@ -318,7 +383,21 @@ export default function MatchPlayers({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
-              {sorted.map(({ p, market, gameCount, minutes, key, rawOdd, odd, value }) => {
+              {sorted.map(
+                ({
+                  p,
+                  market,
+                  gameCount,
+                  keeperSample,
+                  cleanRate,
+                  savesAvg,
+                  concededAvg,
+                  minutes,
+                  key,
+                  rawOdd,
+                  odd,
+                  value,
+                }) => {
                 const sample = market?.sample ?? 0;
                 const hits = market?.hits ?? 0;
                 const rate = market?.rate ?? 0;
@@ -358,6 +437,21 @@ export default function MatchPlayers({
                       </span>
                     </td>
                     <td className="py-1.5 pr-3 text-xs text-neutral-500">{posLabel(p.position)}</td>
+                    {isGkMode && (
+                      <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-300">
+                        {keeperSample > 0 ? avgText(savesAvg) : "—"}
+                      </td>
+                    )}
+                    {isGkMode && (
+                      <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-300">
+                        {keeperSample > 0 ? avgText(concededAvg) : "—"}
+                      </td>
+                    )}
+                    {isGkMode && (
+                      <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-300">
+                        {cleanRate === null ? "—" : pct(cleanRate)}
+                      </td>
+                    )}
                     <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-300">
                       {minutesText(minutes)}
                     </td>
@@ -422,7 +516,8 @@ export default function MatchPlayers({
                     </td>
                   </tr>
                 );
-              })}
+                }
+              )}
             </tbody>
           </table>
         </div>

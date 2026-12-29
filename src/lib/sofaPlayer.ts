@@ -230,6 +230,14 @@ async function playerGamesForEvents(
       xg: shot ? shot.xg : null,
       yellow: cards ? cards.yellow : null,
       red: cards ? cards.red : null,
+      saves: row.saves,
+      goalsConceded: row.goalsConceded,
+      penaltySave: row.penaltySave,
+      penaltyFaced: row.penaltyFaced,
+      highClaims: row.highClaims,
+      punches: row.punches,
+      savedInsideBox: row.savedInsideBox,
+      goalsPrevented: row.goalsPrevented,
     };
     return { kind: "game" as const, game };
   });
@@ -485,7 +493,7 @@ async function playerSeasonRows(
   playerId: number,
   tracker: StaleTracker
 ): Promise<PlayerSeasonRow[]> {
-  const key = `player:seasons:${playerId}`;
+  const key = `player:seasons:v2:${playerId}`;
   const data = await readCached<{ rows: PlayerSeasonRow[] }>(
     supabase,
     userId,
@@ -519,6 +527,14 @@ async function playerSeasonRows(
             yellow: int(st.yellowCards) ?? 0,
             red: int(st.redCards) ?? int(st.directRedCards) ?? 0,
             xg: num(st.expectedGoals) ?? 0,
+            saves: int(st.saves) ?? 0,
+            cleanSheets: int(st.cleanSheet) ?? 0,
+            goalsConceded: int(st.goalsConceded) ?? 0,
+            goalsPrevented: num(st.goalsPrevented) ?? 0,
+            highClaims: int(st.highClaims) ?? 0,
+            punches: int(st.punches) ?? 0,
+            penaltySaves: int(st.penaltySave) ?? 0,
+            penaltyFaced: int(st.penaltyFaced) ?? 0,
           },
         });
       }
@@ -534,6 +550,7 @@ async function playerSeasonRows(
 
 interface LineupRow {
   teamId: number | null;
+  position: string | null;
   started: boolean;
   minutes: number | null;
   fouls: number | null;
@@ -553,6 +570,15 @@ interface LineupRow {
   passes: number | null;
   passesAccurate: number | null;
   rating: number | null;
+  // Goalkeeper sheet stats, only stored when position === "G".
+  saves: number | null;
+  goalsConceded: number | null;
+  penaltySave: number | null;
+  penaltyFaced: number | null;
+  highClaims: number | null;
+  punches: number | null;
+  savedInsideBox: number | null;
+  goalsPrevented: number | null;
 }
 
 interface LineupCache {
@@ -565,7 +591,8 @@ async function eventLineups(
   eventId: number,
   tracker: StaleTracker
 ): Promise<LineupCache> {
-  const key = `lineup:${eventId}`;
+  // v2 adds position and goalkeeper sheet stats; old cached rows lack them.
+  const key = `lineup:v2:${eventId}`;
   const data = await readCached<LineupCache>(
     supabase,
     userId,
@@ -584,8 +611,11 @@ async function eventLineups(
           const id = int(player.id);
           if (id === null) continue;
           const st = obj(p.statistics);
+          const position = str(p.position) || str(player.position) || null;
+          const isKeeper = position === "G";
           players[String(id)] = {
             teamId: int(p.teamId),
+            position,
             started: p.substitute !== true,
             minutes: st ? int(st.minutesPlayed) : null,
             fouls: st ? int(st.fouls) : null,
@@ -605,6 +635,14 @@ async function eventLineups(
             passes: st ? int(st.totalPass) : null,
             passesAccurate: st ? int(st.accuratePass) : null,
             rating: st ? num(st.rating) : null,
+            saves: st && isKeeper ? int(st.saves) : null,
+            goalsConceded: st && isKeeper ? int(st.goalsConceded) : null,
+            penaltySave: st && isKeeper ? int(st.penaltySave) : null,
+            penaltyFaced: st && isKeeper ? int(st.penaltyFaced) : null,
+            highClaims: st && isKeeper ? int(st.goodHighClaim) : null,
+            punches: st && isKeeper ? int(st.punches) : null,
+            savedInsideBox: st && isKeeper ? int(st.savedShotsFromInsideTheBox) : null,
+            goalsPrevented: st && isKeeper ? num(st.goalsPrevented) : null,
           };
         }
       }

@@ -6,7 +6,10 @@ import {
   averageNullable,
   cardSample,
   filterPlayerGames,
+  goalkeeperMarkets,
+  goalkeeperSample,
   playerMarkets,
+  savePercentage,
   shotmapSample,
   type PlayerGame,
   type PlayerInfo,
@@ -137,7 +140,12 @@ export default function PlayerAnalysis({
   const shotGames = shotmapSample(selected);
   const xgGames = selected.filter((g) => g.xg !== null);
   const cardGames = cardSample(selected);
-  const markets = useMemo(() => playerMarkets(selected), [selected]);
+  const isGK = info.position === "G";
+  const gkGames = goalkeeperSample(selected);
+  const markets = useMemo(
+    () => (isGK ? goalkeeperMarkets(selected) : playerMarkets(selected)),
+    [selected, isGK]
+  );
   const modeLabel = mode === "game" ? "/jogo" : "/90";
   const per = (gamesList: PlayerGame[], pick: (g: PlayerGame) => number): number | null =>
     average(gamesList, pick, mode);
@@ -149,8 +157,12 @@ export default function PlayerAnalysis({
   const detailPos = info.positions.filter((p) => p !== info.position).join(", ");
   const posLabel = POSITION[info.position] ?? info.position;
   const footLabel = info.preferredFoot ? FOOT[info.preferredFoot] ?? info.preferredFoot : null;
+  const cleanSheets = gkGames.filter((g) => g.goalsConceded === 0).length;
+  const cleanRate = gkGames.length > 0 ? cleanSheets / gkGames.length : null;
+  const savePct = savePercentage(gkGames);
+  const goalsPreventedTotal = sumNullable(gkGames, (g) => g.goalsPrevented);
 
-  const cards: { label: string; value: number | null; hint: string }[] = [
+  const fieldCards: { label: string; value: number | null; hint: string }[] = [
     {
       label: "Faltas cometidas",
       value: per(selected, (g) => g.fouls),
@@ -196,11 +208,64 @@ export default function PlayerAnalysis({
     },
   ];
 
+  const keeperCards: { label: string; value: number | null; hint: string }[] = [
+    {
+      label: "Defesas",
+      value: perNullable(gkGames, (g) => g.saves),
+      hint: gkGames.length > 0 ? `${sumNullable(gkGames, (g) => g.saves)} em ${gkGames.length}J` : "sem ficha de GR",
+    },
+    {
+      label: "Golos sofridos",
+      value: perNullable(gkGames, (g) => g.goalsConceded),
+      hint: gkGames.length > 0 ? `${sumNullable(gkGames, (g) => g.goalsConceded)} em ${gkGames.length}J` : "sem ficha de GR",
+    },
+    {
+      label: "Jogos sem sofrer",
+      value: cleanRate === null ? null : cleanRate * 100,
+      hint: gkGames.length > 0 ? `${cleanSheets} em ${gkGames.length}J` : "sem ficha de GR",
+    },
+    {
+      label: "% defesas",
+      value: savePct === null ? null : savePct * 100,
+      hint: "defesas ÷ remates à baliza",
+    },
+    {
+      label: "Defesas de penalty",
+      value: gkGames.length > 0 ? sumNullable(gkGames, (g) => g.penaltySave) : null,
+      hint: gkGames.length > 0 ? `${sumNullable(gkGames, (g) => g.penaltyFaced)} penalties enfrentados` : "sem ficha de GR",
+    },
+    {
+      label: "Saídas em cruzamento",
+      value: perNullable(gkGames, (g) => g.highClaims),
+      hint: gkGames.length > 0 ? `${sumNullable(gkGames, (g) => g.highClaims)} em ${gkGames.length}J` : "sem ficha de GR",
+    },
+    {
+      label: "Socos",
+      value: perNullable(gkGames, (g) => g.punches),
+      hint: gkGames.length > 0 ? `${sumNullable(gkGames, (g) => g.punches)} em ${gkGames.length}J` : "sem ficha de GR",
+    },
+    {
+      label: "Golos evitados",
+      value: perNullable(gkGames, (g) => g.goalsPrevented),
+      hint: gkGames.length > 0 ? `${n2(goalsPreventedTotal)} em ${gkGames.length}J` : "sem ficha de GR",
+    },
+  ];
+
+  // Percent cards store 0-100; plain averages keep one decimal.
+  const cardText = (i: number, v: number | null): string => {
+    if (v === null) return "—";
+    const label = keeperCards[i]?.label;
+    if (label === "Jogos sem sofrer" || label === "% defesas") return pct(v / 100);
+    if (label === "Defesas de penalty") return String(Math.round(v));
+    return n2(v);
+  };
+  const cards = isGK ? keeperCards : fieldCards;
+
   const passAccuracy = (() => {
     const total = sum(selected, (g) => g.passes);
     return total > 0 ? pct(sum(selected, (g) => g.passesAccurate) / total) : "—";
   })();
-  const ratingAvg = averageNullable(selected, (g) => g.rating, "game");
+  const ratingAvg = averageNullable(gkGames, (g) => g.rating, "game") ?? averageNullable(selected, (g) => g.rating, "game");
 
   const outcomeRows: { label: string; pick: (g: PlayerGame) => number | null }[] = [
     { label: "Golos", pick: (g) => g.shotGoals },
@@ -246,19 +311,39 @@ export default function PlayerAnalysis({
               Época {season.year} · todas as competições
             </p>
             <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-11">
-              {[
-                ["Jogos", String(season.appearances)],
-                ["Minutos", String(season.minutes)],
-                ["Golos", String(season.goals)],
-                ["Assists.", String(season.assists)],
-                ["Remates", String(season.shots)],
-                ["À baliza", String(season.shotsOnTarget)],
-                ["Faltas", String(season.fouls)],
-                ["Sofridas", String(season.wasFouled)],
-                ["Amarelos", String(season.yellow)],
-                ["Vermelhos", String(season.red)],
-                ["xG", n2(season.xg)],
-              ].map(([label, value]) => (
+              {(isGK
+                ? [
+                    ["Jogos", String(season.appearances)],
+                    ["Minutos", String(season.minutes)],
+                    ["Defesas", String(season.saves)],
+                    ["Sofridos", String(season.goalsConceded)],
+                    ["Sem sofrer", String(season.cleanSheets)],
+                    [
+                      "% defesas",
+                      season.saves + season.goalsConceded > 0
+                        ? pct(season.saves / (season.saves + season.goalsConceded))
+                        : "—",
+                    ],
+                    ["Golos evitados", n2(season.goalsPrevented)],
+                    ["Saídas", String(season.highClaims)],
+                    ["Socos", String(season.punches)],
+                    ["Amarelos", String(season.yellow)],
+                    ["Vermelhos", String(season.red)],
+                  ]
+                : [
+                    ["Jogos", String(season.appearances)],
+                    ["Minutos", String(season.minutes)],
+                    ["Golos", String(season.goals)],
+                    ["Assists.", String(season.assists)],
+                    ["Remates", String(season.shots)],
+                    ["À baliza", String(season.shotsOnTarget)],
+                    ["Faltas", String(season.fouls)],
+                    ["Sofridas", String(season.wasFouled)],
+                    ["Amarelos", String(season.yellow)],
+                    ["Vermelhos", String(season.red)],
+                    ["xG", n2(season.xg)],
+                  ]
+              ).map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-white/[0.03] px-2 py-1.5 text-center">
                   <p className="font-display text-base font-bold tabular-nums text-neutral-100">{value}</p>
                   <p className="text-[10px] text-neutral-500">{label}</p>
@@ -352,12 +437,19 @@ export default function PlayerAnalysis({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                {cards.map((c) => (
+                {cards.map((c, i) => (
                   <StatCard
                     key={c.label}
                     label={c.label}
-                    value={valueOrDash(c.value)}
-                    suffix={c.value === null ? undefined : modeLabel}
+                    value={cardText(i, c.value)}
+                    suffix={
+                      c.value === null ||
+                      c.label === "Jogos sem sofrer" ||
+                      c.label === "% defesas" ||
+                      c.label === "Defesas de penalty"
+                        ? undefined
+                        : modeLabel
+                    }
                     hint={c.hint}
                   />
                 ))}
@@ -371,6 +463,9 @@ export default function PlayerAnalysis({
                   </span>
                 </div>
                 <p className="mb-2 text-xs text-neutral-500">
+                  {isGK
+                    ? `Mercados de guarda-redes a partir de ${gkGames.length} ${gkGames.length === 1 ? "jogo" : "jogos"} com ficha de GR. `
+                    : ""}
                   Frequência real nos jogos da amostra. Não são odds de casa de apostas; linhas com menos de 5
                   jogos ficam esbatidas.
                 </p>
@@ -403,8 +498,10 @@ export default function PlayerAnalysis({
               </div>
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className={CARD_GLASS}>
-                  <h3 className="mb-2 text-sm font-semibold text-neutral-300">Outros indicadores</h3>
+                <div className={`${CARD_GLASS} ${isGK ? "lg:col-span-2" : ""}`}>
+                  <h3 className="mb-2 text-sm font-semibold text-neutral-300">
+                    {isGK ? "Indicadores de guarda-redes" : "Outros indicadores"}
+                  </h3>
                   <table className="w-full text-left text-sm">
                     <thead className="text-[11px] uppercase tracking-wide text-neutral-500">
                       <tr>
@@ -413,17 +510,33 @@ export default function PlayerAnalysis({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.06]">
-                      {[
-                        ["Minutos", valueOrDash(per(selected, (g) => g.minutes))],
-                        ["Titular", pct(selected.filter((g) => g.started).length / sample)],
-                        ["Duelos ganhos", valueOrDash(per(selected, (g) => g.duelsWon))],
-                        ["Duelos perdidos", valueOrDash(per(selected, (g) => g.duelsLost))],
-                        ["Desarmes", valueOrDash(per(selected, (g) => g.tackles))],
-                        ["Interceções", valueOrDash(per(selected, (g) => g.interceptions))],
-                        ["Dribles ganhos", valueOrDash(per(selected, (g) => g.dribblesWon))],
-                        ["Passes certos", passAccuracy],
-                        ["Rating médio", ratingAvg === null ? "—" : n2(ratingAvg)],
-                      ].map(([label, value]) => (
+                      {(isGK
+                        ? [
+                            ["Minutos", valueOrDash(per(gkGames, (g) => g.minutes))],
+                            ["Titular", pct(gkGames.filter((g) => g.started).length / Math.max(1, gkGames.length))],
+                            ["Defesas", valueOrDash(perNullable(gkGames, (g) => g.saves))],
+                            ["Golos sofridos", valueOrDash(perNullable(gkGames, (g) => g.goalsConceded))],
+                            ["Jogos sem sofrer", cleanRate === null ? "—" : pct(cleanRate)],
+                            ["% defesas", savePct === null ? "—" : pct(savePct)],
+                            ["Saídas em cruzamento", valueOrDash(perNullable(gkGames, (g) => g.highClaims))],
+                            ["Socos", valueOrDash(perNullable(gkGames, (g) => g.punches))],
+                            ["Defesas de penalty", String(sumNullable(gkGames, (g) => g.penaltySave))],
+                            ["Golos evitados", valueOrDash(perNullable(gkGames, (g) => g.goalsPrevented))],
+                            ["Passes certos", passAccuracy],
+                            ["Rating médio", ratingAvg === null ? "—" : n2(ratingAvg)],
+                          ]
+                        : [
+                            ["Minutos", valueOrDash(per(selected, (g) => g.minutes))],
+                            ["Titular", pct(selected.filter((g) => g.started).length / sample)],
+                            ["Duelos ganhos", valueOrDash(per(selected, (g) => g.duelsWon))],
+                            ["Duelos perdidos", valueOrDash(per(selected, (g) => g.duelsLost))],
+                            ["Desarmes", valueOrDash(per(selected, (g) => g.tackles))],
+                            ["Interceções", valueOrDash(per(selected, (g) => g.interceptions))],
+                            ["Dribles ganhos", valueOrDash(per(selected, (g) => g.dribblesWon))],
+                            ["Passes certos", passAccuracy],
+                            ["Rating médio", ratingAvg === null ? "—" : n2(ratingAvg)],
+                          ]
+                      ).map(([label, value]) => (
                         <tr key={label}>
                           <td className="py-1.5 pr-3 text-neutral-300">{label}</td>
                           <td className="py-1.5 text-right font-medium tabular-nums text-neutral-100">{value}</td>
@@ -433,49 +546,51 @@ export default function PlayerAnalysis({
                   </table>
                 </div>
 
+                {!isGK && (
                 <div className={CARD_GLASS}>
-                  <h3 className="mb-1 text-sm font-semibold text-neutral-300">Resultado dos remates</h3>
-                  <p className="mb-2 text-xs text-neutral-500">
-                    Lido do shotmap {shotGames.length > 0 ? `(${shotGames.length} jogos com shotmap)` : "(sem shotmap)"}
-                    .
-                  </p>
-                  <table className="w-full text-left text-sm">
-                    <thead className="text-[11px] uppercase tracking-wide text-neutral-500">
-                      <tr>
-                        <th className="py-1.5 pr-3 font-medium">Resultado</th>
-                        <th className="py-1.5 pr-3 text-right font-medium">Total</th>
-                        <th className="py-1.5 text-right font-medium">Média {modeLabel}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
-                      {outcomeRows.map((r) => (
-                        <tr key={r.label}>
-                          <td className="py-1.5 pr-3 text-neutral-300">{r.label}</td>
+                    <h3 className="mb-1 text-sm font-semibold text-neutral-300">Resultado dos remates</h3>
+                    <p className="mb-2 text-xs text-neutral-500">
+                      Lido do shotmap {shotGames.length > 0 ? `(${shotGames.length} jogos com shotmap)` : "(sem shotmap)"}
+                      .
+                    </p>
+                    <table className="w-full text-left text-sm">
+                      <thead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                        <tr>
+                          <th className="py-1.5 pr-3 font-medium">Resultado</th>
+                          <th className="py-1.5 pr-3 text-right font-medium">Total</th>
+                          <th className="py-1.5 text-right font-medium">Média {modeLabel}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06]">
+                        {outcomeRows.map((r) => (
+                          <tr key={r.label}>
+                            <td className="py-1.5 pr-3 text-neutral-300">{r.label}</td>
+                            <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-400">
+                              {shotGames.length > 0 ? sumNullable(shotGames, r.pick) : "—"}
+                            </td>
+                            <td className="py-1.5 text-right font-medium tabular-nums text-neutral-100">
+                              {valueOrDash(perNullable(shotGames, r.pick))}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td className="py-1.5 pr-3 text-neutral-300">
+                            xG
+                            {xgGames.length > 0 && xgGames.length < shotGames.length && (
+                              <span className="ml-1.5 text-[10px] text-neutral-500">({xgGames.length}J com xG)</span>
+                            )}
+                          </td>
                           <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-400">
-                            {shotGames.length > 0 ? sumNullable(shotGames, r.pick) : "—"}
+                            {xgGames.length > 0 ? n2(sumNullable(xgGames, (g) => g.xg)) : "—"}
                           </td>
                           <td className="py-1.5 text-right font-medium tabular-nums text-neutral-100">
-                            {valueOrDash(perNullable(shotGames, r.pick))}
+                            {valueOrDash(perNullable(shotGames, (g) => g.xg))}
                           </td>
                         </tr>
-                      ))}
-                      <tr>
-                        <td className="py-1.5 pr-3 text-neutral-300">
-                          xG
-                          {xgGames.length > 0 && xgGames.length < shotGames.length && (
-                            <span className="ml-1.5 text-[10px] text-neutral-500">({xgGames.length}J com xG)</span>
-                          )}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums text-neutral-400">
-                          {xgGames.length > 0 ? n2(sumNullable(xgGames, (g) => g.xg)) : "—"}
-                        </td>
-                        <td className="py-1.5 text-right font-medium tabular-nums text-neutral-100">
-                          {valueOrDash(perNullable(shotGames, (g) => g.xg))}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                      </tbody>
+                    </table>
+                  </div>
+                  )}
               </div>
 
               <div className={CARD_GLASS}>
@@ -492,14 +607,28 @@ export default function PlayerAnalysis({
                         <th className="py-1.5 pr-2 font-medium">Competição</th>
                         <th className="py-1.5 pr-2 font-medium">Adversário</th>
                         <th className="py-1.5 pr-2 text-right font-medium">Min</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Faltas</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Sofridas</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Rem.</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Baliza</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Esq.</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Dir.</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">Cabeça</th>
-                        <th className="py-1.5 pr-2 text-right font-medium">xG</th>
+                        {isGK ? (
+                          <>
+                            <th className="py-1.5 pr-2 text-right font-medium">Defesas</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Sofridos</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Sem sofrer</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Pen. def.</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Saídas</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Socos</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Rating</th>
+                          </>
+                        ) : (
+                          <>
+                            <th className="py-1.5 pr-2 text-right font-medium">Faltas</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Sofridas</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Rem.</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Baliza</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Esq.</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Dir.</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">Cabeça</th>
+                            <th className="py-1.5 pr-2 text-right font-medium">xG</th>
+                          </>
+                        )}
                         <th className="py-1.5 text-right font-medium">Cartão</th>
                       </tr>
                     </thead>
@@ -529,26 +658,64 @@ export default function PlayerAnalysis({
                             )}
                           </td>
                           <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">{g.minutes}</td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
-                            {g.fouls}
-                          </td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">{g.wasFouled}</td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
-                            {g.shots}
-                          </td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
-                            {g.shotsOnTarget}
-                          </td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
-                            {g.leftFoot ?? "—"}
-                          </td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
-                            {g.rightFoot ?? "—"}
-                          </td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">{g.head ?? "—"}</td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
-                            {g.xg === null ? "—" : n2(g.xg)}
-                          </td>
+                          {isGK ? (
+                            <>
+                              <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
+                                {g.saves ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.goalsConceded ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums">
+                                {g.goalsConceded === null ? (
+                                  <span className="text-neutral-600">—</span>
+                                ) : g.goalsConceded === 0 ? (
+                                  <span className="font-semibold text-emerald-300">Sim</span>
+                                ) : (
+                                  <span className="text-neutral-500">Não</span>
+                                )}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.penaltySave ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.highClaims ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.punches ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.rating === null ? "—" : n2(g.rating)}
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
+                                {g.fouls}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.wasFouled}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
+                                {g.shots}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums font-medium text-neutral-100">
+                                {g.shotsOnTarget}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.leftFoot ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.rightFoot ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.head ?? "—"}
+                              </td>
+                              <td className="py-1.5 pr-2 text-right tabular-nums text-neutral-300">
+                                {g.xg === null ? "—" : n2(g.xg)}
+                              </td>
+                            </>
+                          )}
                           <td className="py-1.5 text-right">
                             {g.red !== null && g.red > 0 ? (
                               <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">
@@ -571,24 +738,56 @@ export default function PlayerAnalysis({
                           Total ({sample} {sample === 1 ? "jogo" : "jogos"})
                         </td>
                         <td className="py-1.5 pr-2 text-right tabular-nums">{minutes}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{sum(selected, (g) => g.fouls)}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{sum(selected, (g) => g.wasFouled)}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{sum(selected, (g) => g.shots)}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">
-                          {sum(selected, (g) => g.shotsOnTarget)}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">
-                          {shotGames.length > 0 ? sumNullable(shotGames, (g) => g.leftFoot) : "—"}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">
-                          {shotGames.length > 0 ? sumNullable(shotGames, (g) => g.rightFoot) : "—"}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">
-                          {shotGames.length > 0 ? sumNullable(shotGames, (g) => g.head) : "—"}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">
-                          {xgGames.length > 0 ? n2(sumNullable(xgGames, (g) => g.xg)) : "—"}
-                        </td>
+                        {isGK ? (
+                          <>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {gkGames.length > 0 ? sumNullable(gkGames, (g) => g.saves) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {gkGames.length > 0 ? sumNullable(gkGames, (g) => g.goalsConceded) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {gkGames.length > 0 ? `${cleanSheets}/${gkGames.length}` : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {gkGames.length > 0 ? sumNullable(gkGames, (g) => g.penaltySave) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {gkGames.length > 0 ? sumNullable(gkGames, (g) => g.highClaims) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {gkGames.length > 0 ? sumNullable(gkGames, (g) => g.punches) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {ratingAvg === null ? "—" : n2(ratingAvg)}
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {sum(selected, (g) => g.fouls)}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {sum(selected, (g) => g.wasFouled)}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">{sum(selected, (g) => g.shots)}</td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {sum(selected, (g) => g.shotsOnTarget)}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {shotGames.length > 0 ? sumNullable(shotGames, (g) => g.leftFoot) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {shotGames.length > 0 ? sumNullable(shotGames, (g) => g.rightFoot) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {shotGames.length > 0 ? sumNullable(shotGames, (g) => g.head) : "—"}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {xgGames.length > 0 ? n2(sumNullable(xgGames, (g) => g.xg)) : "—"}
+                            </td>
+                          </>
+                        )}
                         <td className="py-1.5 text-right tabular-nums">
                           {cardGames.length > 0
                             ? `${sumNullable(cardGames, (g) => g.yellow)}A ${sumNullable(cardGames, (g) => g.red)}V`

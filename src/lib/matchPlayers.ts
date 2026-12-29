@@ -1,7 +1,7 @@
 // Pure model for the "Jogadores do jogo" block of the match report: parsing
 // the SofaScore lineup (probable or confirmed) and the subset of player
 // markets that can be read from match sheets + incidents (no shotmap needed).
-import { playerMarkets, type MarketRow, type PlayerGame } from "./playerStats";
+import { goalkeeperMarkets, playerMarkets, type MarketRow, type PlayerGame } from "./playerStats";
 
 export interface MatchLineupPlayer {
   id: number;
@@ -39,6 +39,8 @@ export interface MatchPlayersLoad {
 // per-event shotmap read); the full player page has those.
 export const MATCH_MARKET_GROUPS = ["Faltas", "Remates", "Cartões"] as const;
 export const MATCH_DEFAULT_MARKET = "1+ remate à baliza";
+export const MATCH_GOALKEEPER_GROUP = "Guarda-redes";
+export const MATCH_GK_DEFAULT_MARKET = "1+ defesa";
 
 type Json = Record<string, unknown>;
 const obj = (x: unknown): Json | null =>
@@ -93,6 +95,12 @@ export function parseMatchLineup(body: unknown): MatchLineup | null {
 export function matchMarketRows(games: PlayerGame[]): MarketRow[] {
   const groups = new Set<string>(MATCH_MARKET_GROUPS);
   return playerMarkets(games).filter((r) => groups.has(r.group));
+}
+
+// Goalkeeper-specific markets for the match-report block (saves, clean sheet,
+// goals conceded, penalty saves...). Same frequency/fair-odd shape.
+export function matchGoalkeeperMarketRows(games: PlayerGame[]): MarketRow[] {
+  return goalkeeperMarkets(games);
 }
 
 // Bookmaker decimal odd typed by hand: accepts both "1.85" and "1,85".
