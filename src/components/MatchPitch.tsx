@@ -125,12 +125,15 @@ export default function MatchPitch({
   awayName,
   homeColor,
   awayColor,
+  compact = false,
 }: {
   eventId: number;
   homeName: string;
   awayName: string;
   homeColor: string | null;
   awayColor: string | null;
+  // Inside a live card: says what it is waiting for and drops its own title.
+  compact?: boolean;
 }) {
   const [sides, setSides] = useState<{ home: Side | null; away: Side | null } | null>(null);
 
@@ -148,15 +151,17 @@ export default function MatchPitch({
   }, [eventId]);
 
   // No elevens yet: the block below already says so.
-  if (!sides || (!sides.home && !sides.away)) return null;
+  if (!sides || (!sides.home && !sides.away)) {
+    return compact ? <p className="mt-3 text-center text-xs text-neutral-500">{sides ? "Sem onzes para este jogo." : "A ler os onzes…"}</p> : null;
+  }
 
   const home = homeColor ?? "#c8102e";
   let visitors = awayColor ?? "#f4f4f5";
   if (near(home, visitors)) visitors = near(home, "#f4f4f5") ? "#10151f" : "#f4f4f5";
 
   return (
-    <section className="match-pitch dash-card mb-3">
-      <h3 className="dash-title">Os onzes no relvado</h3>
+    <section className={compact ? "match-pitch mt-3" : "match-pitch dash-card mb-3"}>
+      {!compact && <h3 className="dash-title">Os onzes no relvado</h3>}
       <div className="pitch-switch" role="group" aria-label="Equipas no campo">
         <button type="button" aria-pressed={view === "home"} onClick={() => setView(view === "home" ? "both" : "home")}>
           <Crest name={homeName} size={26} />

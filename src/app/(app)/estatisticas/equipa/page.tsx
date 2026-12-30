@@ -16,6 +16,7 @@ import { TeamForm } from "@/components/RecentForm";
 import { GoalTimingCard, VenueGoalsCard } from "@/components/MatchupReport";
 import TeamCornersCards from "@/components/TeamCornersCards";
 import Icon from "@/components/Icon";
+import { teamColor } from "@/lib/teamColors";
 
 async function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
@@ -117,6 +118,7 @@ async function EquipaBody({ liga, equipa, userId }: { liga: string; equipa: stri
     );
   }
 
+  const club = await teamColor(team);
   const tg = gamesOf(data.matches, team);
   const wins = tg.filter((g) => g.gf > g.ga).length;
   const draws = tg.filter((g) => g.gf === g.ga).length;
@@ -130,7 +132,7 @@ async function EquipaBody({ liga, equipa, userId }: { liga: string; equipa: stri
     .slice(0, 5);
 
   return (
-    <div className="space-y-4">
+    <div className={club ? "space-y-4 clubbed" : "space-y-4"} style={club ? ({ "--club": club } as React.CSSProperties) : undefined}>
       <div className="hero hero-solo" style={{ "--h1": 150, "--h2": 225 } as React.CSSProperties}>
         <div className="flex items-center gap-4">
           <Crest name={team} size={64} />

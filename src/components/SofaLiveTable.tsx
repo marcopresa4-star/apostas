@@ -12,7 +12,7 @@ import { FEED_MAX } from "@/lib/feed";
 import PinnedLiveStats from "./PinnedLiveStats";
 import PinnedMiniTable from "./PinnedMiniTable";
 import { Crest, Flash } from "./ui";
-import PinnedLineups from "./PinnedLineups";
+import MatchPitch from "./MatchPitch";
 import { moveKey, sortByOrder, type Move } from "@/lib/widgetOrder";
 
 const num1 = (n: number) => n.toFixed(1).replace(".", ",");
@@ -317,6 +317,13 @@ function CardBits({
 const flip = (set: Set<number>, id: number): Set<number> => {
   const next = new Set(set);
   if (!next.delete(id)) next.add(id);
+  return next;
+};
+
+const drop = (set: Set<number>, id: number): Set<number> => {
+  if (!set.has(id)) return set;
+  const next = new Set(set);
+  next.delete(id);
   return next;
 };
 
@@ -859,13 +866,25 @@ export default function SofaLiveTable({
                   </div>
                   <PinnedHead g={g} ht={d?.ht} />
                   <div className="lv-tabs">
-                    <button type="button" aria-pressed={expanded.has(g.id)} onClick={() => setExpanded((prev) => flip(prev, g.id))}>
+                    <button type="button" aria-pressed={expanded.has(g.id)} onClick={() => {
+                        setExpanded((prev) => flip(prev, g.id));
+                        setExpandedLineups((prev) => drop(prev, g.id));
+                        setExpandedTable((prev) => drop(prev, g.id));
+                      }}>
                       Estatísticas
                     </button>
-                    <button type="button" aria-pressed={expandedLineups.has(g.id)} onClick={() => setExpandedLineups((prev) => flip(prev, g.id))}>
+                    <button type="button" aria-pressed={expandedLineups.has(g.id)} onClick={() => {
+                        setExpandedLineups((prev) => flip(prev, g.id));
+                        setExpanded((prev) => drop(prev, g.id));
+                        setExpandedTable((prev) => drop(prev, g.id));
+                      }}>
                       Onzes
                     </button>
-                    <button type="button" aria-pressed={expandedTable.has(g.id)} onClick={() => setExpandedTable((prev) => flip(prev, g.id))}>
+                    <button type="button" aria-pressed={expandedTable.has(g.id)} onClick={() => {
+                        setExpandedTable((prev) => flip(prev, g.id));
+                        setExpanded((prev) => drop(prev, g.id));
+                        setExpandedLineups((prev) => drop(prev, g.id));
+                      }}>
                       Tabela
                     </button>
                   </div>
@@ -884,7 +903,9 @@ export default function SofaLiveTable({
                       formAway={f?.away ?? []}
                     />
                   )}
-                  {expandedLineups.has(g.id) && <PinnedLineups eventId={g.id} homeName={g.home} awayName={g.away} />}
+                  {expandedLineups.has(g.id) && (
+                    <MatchPitch eventId={g.id} homeName={g.home} awayName={g.away} homeColor="#1f7a56" awayColor="#3457d5" compact />
+                  )}
                   {expanded.has(g.id) && <PinnedLiveStats eventId={g.id} homeName={g.home} awayName={g.away} />}
                 </div>
               );

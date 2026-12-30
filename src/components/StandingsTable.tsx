@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Crest, Sparkline } from "./ui";
 import type { Rating } from "@/lib/standings";
 import type { FormGame, StandingRow } from "@/lib/standings";
@@ -49,6 +52,8 @@ function FormChip({ game, team, below }: { game: FormGame; team: string; below: 
   );
 }
 
+const MY_TEAM_KEY = "apostas:myTeam";
+
 export interface StandingsLine {
   standing: StandingRow;
   rating: Rating;
@@ -78,6 +83,29 @@ export default function StandingsTable({
     strongest && { label: "Mais forte", team: strongest.standing.team, text: `${strongest.rating.goalDiff > 0 ? "+" : ""}${num(strongest.rating.goalDiff)} golos por jogo` },
   ].filter((k) => !!k);
 
+  // The person's own team, remembered in this browser: a click on the name.
+  const [mine, setMine] = useState<string | null>(null);
+  useEffect(() => {
+    const first = setTimeout(() => {
+      try {
+        setMine(window.localStorage.getItem(MY_TEAM_KEY));
+      } catch {
+        // Private mode: nothing remembered.
+      }
+    }, 0);
+    return () => clearTimeout(first);
+  }, []);
+  const pick = (team: string) => {
+    const next = mine === team ? null : team;
+    setMine(next);
+    try {
+      if (next) window.localStorage.setItem(MY_TEAM_KEY, next);
+      else window.localStorage.removeItem(MY_TEAM_KEY);
+    } catch {
+      // Private mode: it lasts until the page closes.
+    }
+  };
+
   // Positions only: which places give Europe or go down differs per league.
   const zoned = lines.length >= 12;
 
@@ -93,7 +121,7 @@ export default function StandingsTable({
       ))}
     </div>
     <div className="overflow-x-auto glass">
-      <table className="w-full min-w-[52rem] text-sm">
+      <table className="standings w-full min-w-[52rem] text-sm">
         <thead>
           <tr className="border-b border-white/[0.07] text-[11px] uppercase tracking-wide text-neutral-500">
             <th className="px-2 py-2 text-left font-semibold">#</th>
@@ -124,6 +152,8 @@ export default function StandingsTable({
             return (
             <tr
               key={s.team}
+              data-zone={!zoned ? undefined : i < 4 ? "top" : i >= lines.length - 3 ? "bottom" : undefined}
+              data-mine={mine === s.team || undefined}
               className={
                 side === "home"
                   ? "bg-emerald-500/15 shadow-[inset_3px_0_0_0_var(--color-emerald-500)]"
@@ -139,9 +169,11 @@ export default function StandingsTable({
               </td>
               <td className="whitespace-nowrap px-2 py-2 font-medium text-neutral-100">
                 <span className="mr-2 inline-block align-middle">
-                  <Crest name={s.team} size={24} />
+                  <Crest name={s.team} size={30} />
                 </span>
-                {s.team}
+                <button type="button" onClick={() => pick(s.team)} aria-pressed={mine === s.team} title={mine === s.team ? "Deixar de destacar" : "Destacar como a minha equipa"} className="team-pick">
+                  {s.team}
+                </button>
                 {side && (
                   <span
                     className={`ml-2 rounded px-1 text-[9px] font-semibold uppercase ${
@@ -194,6 +226,7 @@ export default function StandingsTable({
       <p className="zone-key">
         <span data-zone="top">4 primeiros</span>
         <span data-zone="bottom">3 últimos</span>
+        <em>Clica numa equipa para a destacar como tua.</em>
       </p>
     )}
     </>

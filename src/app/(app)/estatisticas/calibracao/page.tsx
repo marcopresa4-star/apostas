@@ -1,3 +1,4 @@
+import WeekCover from "@/components/WeekCover";
 import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES, isInternational } from "@/lib/footballData";
@@ -25,6 +26,8 @@ interface Row {
 }
 
 const pct = (n: number): string => `${Math.round(n * 100)}%`;
+// Below this a hit rate is just luck: the market stays off the podium.
+const PODIUM_MIN = 5;
 const odd = (n: number): string => (Number.isFinite(n) && n > 1 ? `@${n.toFixed(2).replace(".", ",")}` : "—");
 
 // Settles what gained a result since it was logged: the first same-orientation
@@ -146,6 +149,39 @@ export default async function CalibracaoPage() {
   const leagueRows = [...byLeague.entries()]
     .map(([code, list]) => ({ code, ...agg(list) }))
     .sort((a, b) => b.n - a.n);
+  // Markets by hit rate. The label carries team names: swap them for the side.
+  const byMarket = new Map<string, { label: string; list: Row[] }>();
+  for (const r of decided) {
+    const m = byMarket.get(r.pick_key) ?? { label: r.label.replace(r.home, "casa").replace(r.away, "fora"), list: [] };
+    m.list.push(r);
+    byMarket.set(r.pick_key, m);
+  }
+  const ranked = [...byMarket.values()]
+    .map((m) => ({ label: m.label, ...agg(m.list) }))
+    .filter((m) => m.n >= PODIUM_MIN)
+    .sort((a, b) => b.hits / b.n - a.hits / a.n || b.n - a.n);
+  const weekAgo = new Date(new Date().getTime() - 7 * 86_400_000);
+  const since = weekAgo.toISOString().slice(0, 10);
+  const week = decided.filter((r) => r.match_date >= since);
+  const say = (r: Row | undefined) => (r ? `${r.label} · ${r.home} – ${r.away}` : null);
+  // Best: the least likely one that landed. Worst: the surest one that did not.
+  const best = say(week.filter((r) => r.result === "won").sort((a, b) => a.p - b.p)[0]);
+  const worst = say(week.filter((r) => r.result === "lost").sort((a, b) => b.p - a.p)[0]);
+  const [{ data: weekAlerts }, { data: botNames }] = await Promise.all([
+    supabase.from("bot_alerts").select("bot_id, hit").eq("user_id", user.id).gte("created_at", weekAgo.toISOString()),
+    supabase.from("bots").select("id, name").eq("user_id", user.id),
+  ]);
+  const tallies = new Map<string, { hits: number; total: number }>();
+  for (const a of (weekAlerts ?? []) as { bot_id: string; hit: boolean | null }[]) {
+    if (a.hit === null) continue;
+    const t = tallies.get(a.bot_id) ?? { hits: 0, total: 0 };
+    t.total += 1;
+    if (a.hit) t.hits += 1;
+    tallies.set(a.bot_id, t);
+  }
+  const top = [...tallies].sort((a, b) => b[1].hits - a[1].hits || a[1].total - b[1].total)[0];
+  const topName = (botNames ?? []).find((b) => (b as { id: string }).id === top?.[0]) as { name: string } | undefined;
+  const bot = top && topName && top[1].hits > 0 ? { name: topName.name, ...top[1] } : null;
   const recent = settled
     .filter((r) => r.settled_at)
     .sort((a, b) => (b.settled_at ?? "").localeCompare(a.settled_at ?? ""))
@@ -159,6 +195,14 @@ export default async function CalibracaoPage() {
       </PageInfo>
 
       <EstatisticasTabs />
+
+      <WeekCover
+        won={week.filter((r) => r.result === "won").length}
+        lost={week.filter((r) => r.result === "lost").length}
+        best={best}
+        worst={worst}
+        bot={bot}
+      />
 
       <div className="mb-4 max-w-4xl glass p-5">
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -182,23 +226,53 @@ export default async function CalibracaoPage() {
         </p>
       </div>
 
-      <div className="mb-4 grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2">
+      {ranked.length > 0 && (
+        <div className="mb-4 max-w-4xl glass p-4">
+          <h3 className="mb-3 text-sm font-semibold text-neutral-300">Onde mais acertas</h3>
+          <ol className="podium">
+            {ranked.slice(0, 3).map((m, i) => (
+              <li key={m.label} data-place={i + 1}>
+                <b>{pct(m.hits / m.n)}</b>
+                <span>{m.label}</span>
+                <small>
+                  {m.hits} em {m.n}
+                  {m.n < 30 && " · poucos casos"}
+                </small>
+                <i>{i + 1}.º</i>
+              </li>
+            ))}
+          </ol>
+          {ranked.slice(3).map((m) => (
+            <div key={m.label} className="cal-bar">
+              <span>{m.label}</span>
+              <i>
+                <u style={{ width: `${(m.hits / m.n) * 100}%` }} />
+              </i>
+              <b>{pct(m.hits / m.n)}</b>
+              <small>em {m.n}</small>
+            </div>
+          ))}
+          <p className="mt-2 text-[11px] text-neutral-500">Entram os mercados com pelo menos {PODIUM_MIN} sugestões decididas.</p>
+        </div>
+      )}
+
+      <div className="mb-4 max-w-4xl glass p-4">
+        <h3 className="mb-2 text-sm font-semibold text-neutral-300">Por família</h3>
         {groups.map((g) => {
           const a = agg(decided.filter((r) => r.pick_group === g));
           return (
-            <div key={g} className="glass p-4">
-              <h3 className="mb-2 text-sm font-semibold text-neutral-300">{groupName[g]}</h3>
-              {a.n === 0 ? (
-                <p className="text-xs text-neutral-500">Ainda sem casos decididos.</p>
-              ) : (
-                <p className="text-sm tabular-nums text-neutral-200">
-                  <span className="font-bold text-emerald-400">{pct(a.hits / a.n)}</span> em {a.n} ({a.hits}✓–{a.n - a.hits}✗) · dita {pct(a.avgP)}
-                  {a.n < 30 && <span className="text-neutral-500"> · poucos casos</span>}
-                </p>
-              )}
+            <div key={g} className="cal-bar">
+              <span>{groupName[g]}</span>
+              <i>
+                <u style={{ width: `${a.n > 0 ? (a.hits / a.n) * 100 : 0}%` }} />
+                {a.n > 0 && <s style={{ left: `${a.avgP * 100}%` }} title={`Chance média dita: ${pct(a.avgP)}`} />}
+              </i>
+              <b>{a.n > 0 ? pct(a.hits / a.n) : "–"}</b>
+              <small>{a.n > 0 ? `em ${a.n} · dita ${pct(a.avgP)}` : "sem casos"}</small>
             </div>
           );
         })}
+        <p className="mt-2 text-[11px] text-neutral-500">O traço marca a chance que o modelo disse.</p>
       </div>
 
       {leagueRows.length > 0 && (

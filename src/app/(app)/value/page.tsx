@@ -18,7 +18,8 @@ import { first } from "@/lib/searchParams";
 import ValueFilters from "@/components/ValueFilters";
 import { DEFAULT_VALUE_MARKETS, VALUE_MARKETS, VALUE_MARKET_KEYS } from "@/lib/valueMarkets";
 import Icon from "@/components/Icon";
-import { Badge, CountUp, Crest, Empty, Ring } from "@/components/ui";
+import BotFigure from "@/components/BotFigure";
+import { CountUp, Crest, Empty, Ring } from "@/components/ui";
 
 // Club leagues only: internationals have no pre-match odds flow.
 const marketByKey = new Map(VALUE_MARKETS.map((m) => [m.key, m.label]));
@@ -280,7 +281,7 @@ async function ValueResults({
       </div>
 
       {picks.length === 0 ? (
-        <Empty icon={<Icon name="gem" className="h-7 w-7" />} title="Sem valor com estes filtros" action={{ label: "Ver jogos por dia", href: "/estatisticas/jogos-dia" }}>
+        <Empty icon={<BotFigure market="mais1" size={52} />} title="Sem valor com estes filtros" action={{ label: "Ver jogos por dia", href: "/estatisticas/jogos-dia" }}>
           {tally.fixturesTotal} jogos no período, {tally.oddsTotal} com odds reais. Alarga as datas, baixa o edge ou inclui mais ligas.
         </Empty>
       ) : (
@@ -315,8 +316,8 @@ async function ValueResults({
             <div key={`${p.league}|${p.home}|${p.away}|${p.market}`} className="glass slip p-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex shrink-0 -space-x-2">
-                  <Crest name={p.home} size={34} />
-                  <Crest name={p.away} size={34} />
+                  <Crest name={p.home} size={46} />
+                  <Crest name={p.away} size={46} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-base font-bold text-white">
@@ -330,9 +331,6 @@ async function ValueResults({
                     </span>
                   </p>
                 </div>
-                <Badge kind="value">
-                  <Icon name="gem" className="h-3 w-3" />+{Math.round(p.edge * 100)}% valor
-                </Badge>
               </div>
               <div className="slip-bet">
                 <div className="min-w-0 flex-1">
@@ -344,7 +342,10 @@ async function ValueResults({
                   <p className="font-display text-3xl font-extrabold tabular-nums leading-none text-emerald-300">{oddText(p.odd)}</p>
                   <span className="text-[11px] tabular-nums text-neutral-500">justa {oddText(p.fair)}</span>
                 </div>
-                <Ring value={p.p * 100} size={58} color="#34d399" label={pct(p.p)} />
+                <span className="slip-edge">
+                  <Ring value={Math.min(100, (p.edge / 0.3) * 100)} size={72} color="#34d399" label={`+${Math.round(p.edge * 100)}%`} />
+                  <small>vantagem</small>
+                </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3 text-xs tabular-nums">
                 <div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PeekPanel } from "@/components/GamePeek";
+import DayRadar from "@/components/DayRadar";
 import { Crest, FormDots, LeagueCrest } from "@/components/ui";
 
 export interface TodayGame {
@@ -30,6 +31,7 @@ const pct = (p: number): string => `${Math.round(p * 100)}%`;
 // Today's games: filter by league, and a side panel to peek at one.
 export default function TodayList({ games }: { games: TodayGame[] }) {
   const [league, setLeague] = useState("");
+  const [radar, setRadar] = useState(false);
   const [open, setOpen] = useState<TodayGame | null>(null);
   const leagues = [...new Set(games.map((g) => g.league))];
   const shown = league ? games.filter((g) => g.league === league) : games;
@@ -38,6 +40,14 @@ export default function TodayList({ games }: { games: TodayGame[] }) {
     <section className="t-list dash-card">
       <h3 className="dash-title flex items-center justify-between gap-2">
         Jogos de hoje · {shown.length}
+        <span className="radar-switch" role="group" aria-label="Como ver os jogos">
+          <button type="button" aria-pressed={!radar} onClick={() => setRadar(false)}>
+            Lista
+          </button>
+          <button type="button" aria-pressed={radar} onClick={() => setRadar(true)}>
+            Radar
+          </button>
+        </span>
         <Link href="/estatisticas/jogos-dia" className="text-xs font-semibold text-emerald-400">
           Ver tudo
         </Link>
@@ -52,7 +62,8 @@ export default function TodayList({ games }: { games: TodayGame[] }) {
           ))}
         </div>
       )}
-      <div className="day-list hj-list">
+      {radar && <DayRadar games={shown} onOpen={setOpen} />}
+      <div className="day-list hj-list" hidden={radar}>
         {shown.map((g) => {
           const best = Math.max(g.cells.h, g.cells.d, g.cells.a);
           return (

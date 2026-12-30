@@ -1,4 +1,7 @@
 import Link from "next/link";
+import WhatIf from "@/components/WhatIf";
+import Narrator from "@/components/Narrator";
+import GoalClock from "@/components/GoalClock";
 import { Fragment, type ReactNode } from "react";
 import { CountUp, Crest, ProbBar } from "./ui";
 import MatchHero from "./MatchHero";
@@ -532,6 +535,10 @@ export function GoalTimingCard({
   return (
     <div className={CARD}>
       <h3 className="mb-2 text-sm font-semibold text-neutral-300">Momento dos golos (por 15&apos;)</h3>
+      <div className="goal-clocks">
+        {timing.home && <GoalClock team={home} timing={timing.home} />}
+        {timing.away && away && <GoalClock team={away} timing={timing.away} />}
+      </div>
       <div className="flex flex-col gap-4 xl:flex-row">
         {timing.home && column(home, timing.home, "text-emerald-300")}
         {timing.away && column(away, timing.away, "text-sky-300")}
@@ -1637,6 +1644,7 @@ export default function MatchupReport({
   const realOdd = main ? realByKey?.[main.key] : undefined;
   const painel = (
     <>
+      <Narrator home={home} away={away} homeGames={gamesOf(matches, home)} awayGames={gamesOf(matches, away)} chances={prediction.fullTime} />
       <MatchDashboard
         home={sideStats(home, counts?.home)}
         away={sideStats(away, counts?.away)}
@@ -1712,6 +1720,14 @@ export default function MatchupReport({
           </p>
         )}
       </div>
+
+      <WhatIf
+        home={home}
+        away={away}
+        lambdaHome={prediction.lambdaHome}
+        lambdaAway={prediction.lambdaAway}
+        firstHalfShare={leagueRates(matches, now).firstHalfShare}
+      />
 
       <ForecastDashboard prediction={prediction} matches={matches} home={home} away={away} now={now} />
 

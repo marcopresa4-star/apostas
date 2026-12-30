@@ -1,0 +1,46 @@
+/* Alerts: the bot jumps in with the news. */
+.toast-card { background: var(--surface); animation: toast-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.toast-bot { align-self: center; animation: toast-jump 0.9s 0.3s ease-out 2; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(2rem); } }
+@keyframes toast-jump { 40% { transform: translateY(-10px); } }
+
+/* Value bets: a tear-off betting slip. */
+.value-list > .slip { border: 1px solid var(--line-strong); border-top: 6px solid #2f9e6c; border-radius: 0.8rem; }
+.slip .slip-bet { background: var(--surface-2); }
+.slip-edge { display: flex; flex-direction: column; align-items: center; }
+.slip-edge small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-500); }
+
+/* Standings: coloured zones and the person's own team. */
+.standings tbody tr[data-zone="top"] td { background-color: color-mix(in srgb, #2e9e75 9%, transparent); }
+.standings tbody tr[data-zone="bottom"] td { background-color: color-mix(in srgb, #c0554d 10%, transparent); }
+.standings tbody tr[data-mine] td { background-color: color-mix(in srgb, #d9a514 22%, transparent); font-weight: 700; }
+.standings .form-dot { border-radius: 99px; }
+.team-pick { font: inherit; text-align: left; }
+.team-pick:hover { text-decoration: underline; }
+.zone-key em { font-style: normal; margin-left: auto; }
+
+/* Team page in the club's colour. */
+.clubbed { --club-ink: color-mix(in srgb, var(--club) 65%, var(--foreground)); }
+.clubbed .hero.hero { background: linear-gradient(115deg, color-mix(in srgb, var(--club) 90%, #000), color-mix(in srgb, var(--club) 45%, #0b0f18) 60%, #0b0f18); border-bottom: 5px solid var(--club); }
+.clubbed > :not(.hero) :is(.glass, .dash-card) { border-top: 4px solid var(--club); }
+.clubbed > :not(.hero) :is(h3, .dash-title) { color: var(--club-ink); }
+
+/* Calibration: podium and bars. */
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.6rem; margin-bottom: 0.8rem; }
+.podium li { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; border-radius: 0.8rem 0.8rem 0.3rem 0.3rem; padding: 0.8rem 0.5rem 0.4rem; text-align: center; background: var(--surface-2); border-top: 5px solid var(--medal); animation: rise 0.5s both; }
+.podium li[data-place="1"] { --medal: #d9a514; order: 2; min-height: 11rem; }
+.podium li[data-place="2"] { --medal: #9aa4b8; order: 1; min-height: 9.5rem; }
+.podium li[data-place="3"] { --medal: #c07a46; order: 3; min-height: 8.5rem; }
+.podium b { font-family: var(--font-sport), sans-serif; font-size: 2rem; line-height: 1; }
+.podium span { font-size: 0.8rem; font-weight: 700; }
+.podium small { font-size: 0.68rem; color: var(--color-neutral-500); }
+.podium i { margin-top: auto; font-style: normal; font-weight: 800; color: var(--medal); }
+.cal-bar { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3rem 8rem; align-items: center; gap: 0.6rem; padding: 0.3rem 0; font-size: 0.78rem; }
+.cal-bar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-bar > i { position: relative; height: 0.55rem; border-radius: 99px; background: var(--surface-3); }
+.cal-bar u { display: block; height: 100%; border-radius: 99px; background: #2f9e6c; }
+.cal-bar s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--foreground); }
+.cal-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.cal-bar small { color: var(--color-neutral-500); }
+@media (max-width: 40rem) { .cal-bar { grid-template-columns: minmax(0, 1fr) 3rem; } .cal-bar > i { grid-column: 1 / -1; } .cal-bar > small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .toast-card, .toast-bot, .podium li { animation: none; } }

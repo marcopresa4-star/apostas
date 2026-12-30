@@ -51,7 +51,7 @@ export default function BotsWatcher() {
           return;
         }
         backoffRef.current = 0;
-        let body: { fired?: { id: string; silent: boolean; text: string; bot_name?: string }[]; games?: number };
+        let body: { fired?: { id: string; silent: boolean; text: string; bot_name?: string; market?: string }[]; games?: number };
         try {
           body = (await res.json()) as typeof body;
         } catch {
@@ -76,7 +76,7 @@ export default function BotsWatcher() {
               "apostas:bots-ping",
               JSON.stringify({
                 at: Date.now(),
-                alerts: (body.fired ?? []).map((f) => ({ id: f.id, bot_name: f.bot_name, text: f.text, link: "/bots", sticky: true })),
+                alerts: (body.fired ?? []).map((f) => ({ id: f.id, bot_name: f.bot_name, market: f.market, text: f.text, link: "/bots", sticky: true })),
               })
             );
           } catch {

@@ -3,6 +3,7 @@ import { Crest, FormDots } from "@/components/ui";
 import Countdown from "@/components/Countdown";
 import OddsBar from "@/components/OddsBar";
 import TodayList from "@/components/TodayList";
+import BotFigure from "@/components/BotFigure";
 import { teamColor } from "@/lib/teamColors";
 import type { MatrixLeague } from "@/components/DayMatrix";
 
@@ -38,6 +39,9 @@ export default async function TodayBoard({
     return (
       <section className="t-feature dash-card">
         <h3 className="dash-title">Jogos de hoje</h3>
+        <span className="mb-2 flex justify-center">
+          <BotFigure market="home" size={84} />
+        </span>
         <p className="text-sm text-neutral-500">
           Não há jogos para hoje nas tuas ligas, ou não foi possível lê-los.{" "}
           <Link href="/estatisticas/jogos-dia" className="font-semibold text-emerald-400">

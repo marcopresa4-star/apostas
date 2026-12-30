@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { Bot } from "@/lib/bots";
 import { clearAlertsAction, createTestBotAction, deleteBotAction, toggleBotAction } from "@/app/(app)/bots/actions";
 import BotForm from "@/components/BotForm";
+import BotFigure from "@/components/BotFigure";
 
 export interface BotRow extends Bot {
   created_at: string;
@@ -345,7 +346,9 @@ export default function BotsClient({
         </div>
         {ordered.length === 0 ? (
           <div className="py-8 text-center">
-            <Icon name="bot" className="mx-auto h-9 w-9 text-neutral-400" />
+            <span className="flex justify-center">
+              <BotFigure market="mais1" on={false} size={96} />
+            </span>
             <p className="mt-2 text-sm font-medium text-neutral-300">Sem bots criados</p>
             <p className="text-xs text-neutral-500">Clica em “Novo bot” para criar o teu primeiro bot.</p>
           </div>
@@ -360,7 +363,8 @@ export default function BotsClient({
               return (
                 <div key={b.id} data-on={b.enabled} className="card-row px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
+                    <BotFigure market={b.market} on={b.enabled} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-neutral-100">
                         {!b.enabled && <span className="mr-1.5 text-[10px] font-semibold uppercase text-neutral-500">Desligado</span>}
                         {b.name}
@@ -468,14 +472,18 @@ export default function BotsClient({
           </span>
         </div>
         {all.length === 0 ? (
-          <p className="py-6 text-center text-xs text-neutral-500">Os alertas dos bots aparecem aqui.</p>
+          <div className="flex flex-col items-center gap-2 py-6 text-xs text-neutral-500">
+            <BotFigure market="home" size={64} />
+            <p>Os alertas dos bots aparecem aqui.</p>
+          </div>
         ) : shown.length === 0 ? (
           <p className="py-6 text-center text-xs text-neutral-500">Sem alertas deste bot — vê «Todos os bots».</p>
         ) : (
           <div className="space-y-1.5 text-sm">
             {shown.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-3 py-2">
-                <p className="min-w-0 truncate text-neutral-200">
+                <BotFigure market={a.market as Bot["market"]} size={34} />
+                <p className="min-w-0 flex-1 truncate text-neutral-200">
                   <span className={a.hit === true ? "font-bold text-emerald-400" : a.hit === false ? "font-bold text-red-400" : "text-neutral-500"}>
                     {a.hit === true ? "✓ " : a.hit === false ? "✗ " : ""}
                   </span>

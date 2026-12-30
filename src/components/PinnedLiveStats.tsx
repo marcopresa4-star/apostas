@@ -285,6 +285,8 @@ export default function PinnedLiveStats({
   const [prematch, setPrematch] = useState<{ home: number; away: number; firstHalfShare: number } | null>(null);
   // Final whistle: L15' is a projection, so it stops making sense here.
   const [finished, setFinished] = useState(false);
+  // Minute being looked back at; null follows the game.
+  const [back, setBack] = useState<number | null>(null);
 
   // Pre-match expectation does not change during the game: one read per event.
   // Failure (scraper offline, unmapped data) leaves L15' on the rate fallback.
@@ -324,6 +326,7 @@ export default function PinnedLiveStats({
     setScore({ home: null, away: null });
     setReds({ home: 0, away: 0 });
     setFinished(false);
+    setBack(null);
     const poll = async (): Promise<void> => {
       const [statBody, graphBody, eventBody, incBody, shotBody] = await Promise.all([
         readJson(`/api/sofascore/statistics?id=${eventId}`),
@@ -404,11 +407,33 @@ export default function PinnedLiveStats({
     return pressureSummary(shots, minute, model, finished);
   }, [shots, minute, prematch, score, reds, finished]);
 
+  const end = Math.max(minute ?? 0, ...momentum.map((p) => p.minute));
+  const at = back ?? end;
+  const until = <T extends { minute: number }>(list: T[]): T[] => (back === null ? list : list.filter((x) => x.minute <= back));
+  const goalsBy = (home: boolean) => until(incidents).filter((i) => i.kind === "goal" && i.home === home).length;
+
   return (
     <div className="lv-stats">
-      <MomentumBars points={momentum} incidents={incidents} shots={shots} home={homeName} away={awayName} />
-      {pressure && <PressureValues p={pressure} home={homeName} away={awayName} finished={finished} />}
-      {GROUPS.map((g) => {
+      {end > 1 && (
+        <section className="lv-box lv-rewind-box">
+          <h4>Rebobinar</h4>
+          <div className="lv-rewind">
+            <input type="range" min={1} max={end} value={at} aria-label="Minuto a rever" onChange={(e) => setBack(Number(e.target.value) >= end ? null : Number(e.target.value))} />
+            <span>
+              {at}&apos; · {goalsBy(true)}–{goalsBy(false)}
+            </span>
+            {back !== null && (
+              <button type="button" onClick={() => setBack(null)}>
+                Agora
+              </button>
+            )}
+          </div>
+          {back !== null && <p className="lv-note">Momentum e lances até ao minuto {back}. As estatísticas em barras ficam escondidas, porque não há histórico delas por minuto.</p>}
+        </section>
+      )}
+      <MomentumBars points={until(momentum)} incidents={until(incidents)} shots={until(shots)} home={homeName} away={awayName} />
+      {back === null && pressure && <PressureValues p={pressure} home={homeName} away={awayName} finished={finished} />}
+      {back === null && GROUPS.map((g) => {
         const rows = g.rows
           .map((r) => ({ ...r, v: val(r.key) }))
           .filter((r) => r.v.home !== null || r.v.away !== null);
@@ -422,7 +447,7 @@ export default function PinnedLiveStats({
           </section>
         );
       })}
-      <Lances incidents={incidents} />
+      <Lances incidents={until(incidents)} />
     </div>
   );
 }

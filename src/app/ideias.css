@@ -1,0 +1,60 @@
+/* What if. */
+.wi-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.8rem; }
+.wi-sides > div { border-radius: 0.8rem; background: var(--surface-2); padding: 0.6rem 0.8rem; }
+.wi-sides p { font-weight: 800; }
+.wi-step { display: grid; grid-template-columns: minmax(0, 1fr) 2rem 2rem 2rem; align-items: center; text-align: center; padding: 0.15rem 0; font-size: 0.8rem; }
+.wi-step span { text-align: left; }
+.wi-step button { height: 1.8rem; border-radius: 99px; background: var(--surface); border: 1px solid var(--line-strong); font-weight: 800; }
+.wi-step button:disabled { opacity: 0.3; }
+.wi-minute { display: flex; align-items: center; gap: 0.8rem; margin: 0.8rem 0; font-size: 0.8rem; font-weight: 700; }
+.wi-minute span { width: 5.5rem; }
+.wi-minute input { flex: 1; accent-color: #2f9e6c; }
+.wi-out { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 0.8rem; text-align: center; }
+.wi-out > div { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; max-width: 8rem; font-size: 0.75rem; }
+.wi-out small { color: var(--color-neutral-500); font-weight: 800; }
+.wi-out small[data-dir="up"] { color: #2f9e6c; }
+.wi-out small[data-dir="down"] { color: #e0455a; }
+.wi-note { margin-top: 0.6rem; font-size: 0.68rem; color: var(--color-neutral-500); }
+.wi-note button { margin-left: 0.6rem; font-weight: 700; text-decoration: underline; }
+
+/* The robot narrator. */
+.narrator { display: flex; align-items: center; gap: 1rem; }
+.narrator > div { position: relative; flex: 1; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); padding: 0.8rem 1.1rem; font-size: 0.88rem; line-height: 1.6; }
+.narrator > div::before { content: ""; position: absolute; top: calc(50% - 0.45rem); left: -0.46rem; width: 0.9rem; height: 0.9rem; rotate: 45deg; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); }
+
+/* Goal clock. */
+.goal-clocks { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 1rem; margin-bottom: 1rem; }
+.goal-clock { width: 11rem; text-align: center; }
+.goal-clock figcaption { font-size: 0.8rem; font-weight: 700; }
+.goal-clock .gc-big { font-family: var(--font-sport), sans-serif; font-size: 15px; font-weight: 800; fill: var(--foreground); }
+.goal-clock .gc-small { font-size: 8px; fill: var(--color-neutral-500); }
+
+/* Day radar. */
+.day-radar { display: block; width: 100%; max-height: max(14rem, calc(100vh - 36.5rem)); }
+.day-radar > circle { fill: none; stroke: var(--line); stroke-dasharray: 3 5; }
+.day-radar text { font-size: 11px; font-weight: 700; fill: var(--color-neutral-500); }
+.day-radar text.count { font-family: var(--font-sport), sans-serif; font-size: 34px; fill: var(--foreground); }
+.day-radar g { cursor: pointer; }
+.day-radar .dot, .day-radar .halo { fill: #2f9e6c; }
+.day-radar g:hover .dot, .day-radar g:focus-visible .dot { fill: #e0a20f; opacity: 1; }
+.radar-switch { display: inline-flex; margin-left: auto; margin-right: 0.8rem; border-radius: 99px; background: var(--surface-3); padding: 2px; }
+.radar-switch button { border-radius: 99px; padding: 0.1rem 0.7rem; font-size: 0.7rem; font-weight: 700; }
+.radar-switch button[aria-pressed="true"] { background: var(--surface); }
+
+/* The week's front page. */
+.cover { border: 1px solid var(--line-strong); border-radius: 0.4rem; background: #f6f1e4; color: #171512; padding: 1.1rem 1.4rem; box-shadow: 0 18px 34px -24px #000; }
+.cover header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 4px double #171512; padding-bottom: 0.3rem; font-family: Georgia, serif; }
+.cover header b { font-size: 1.3rem; }
+.cover header span { font-size: 0.72rem; font-style: italic; }
+.cover h2 { margin: 0.5rem 0 0.2rem; font-family: var(--font-sport), sans-serif; font-size: clamp(2.2rem, 7vw, 4rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
+.cover-score { display: flex; align-items: baseline; gap: 0.7rem; font-family: Georgia, serif; }
+.cover-score strong { font-size: 2rem; }
+.cover-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin: 0.6rem 0; border-top: 1px solid #171512; padding-top: 0.6rem; font-family: Georgia, serif; font-size: 0.85rem; }
+.cover-cols small { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.cover-copy { border: 1px solid #171512; border-radius: 99px; padding: 0.25rem 0.9rem; font-size: 0.72rem; font-weight: 700; }
+
+/* Rewind. */
+.lv-rewind { display: flex; align-items: center; gap: 0.6rem; font-size: 0.75rem; font-weight: 700; }
+.lv-rewind input { flex: 1; min-width: 0; accent-color: var(--lv-home); }
+.lv-rewind button { border-radius: 99px; background: var(--surface-3); padding: 0.1rem 0.6rem; }
+.lv-stats > .lv-rewind-box { grid-column: 1 / -1; }

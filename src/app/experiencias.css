@@ -19,8 +19,6 @@
 /* ── 3 · Match programme ── */
 .programme .dash-card { border-radius: 0.3rem; border-top: 4px solid #10151f; }
 .programme .dash-title { font-family: var(--font-sport), sans-serif; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--line-strong); padding-bottom: 0.4rem; }
-.programme { counter-reset: page; }
-.programme .dash-title::after { counter-increment: page; content: "p. " counter(page); float: right; font-family: Georgia, serif; font-size: 0.7rem; font-style: italic; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--color-neutral-500); }
 .programme .hero.hero { border-radius: 0.3rem; border-bottom: 6px double #fff; }
 
 /* ── 4 · Match tickets (today's list) ── */

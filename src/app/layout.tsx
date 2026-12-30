@@ -5,6 +5,9 @@ import "./globals.css";
 import "./experiencias.css";
 import "./aovivo.css";
 import "./jogos.css";
+import "./bots.css";
+import "./mais.css";
+import "./ideias.css";
 import { PREFS_SCRIPT } from "@/lib/prefs";
 
 const inter = Inter({

@@ -97,7 +97,7 @@ export function Ring({
   const v = Math.max(0, Math.min(100, value));
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden>
+      <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90 overflow-visible" style={{ filter: `drop-shadow(0 0 4px ${color})` }} aria-hidden>
         <circle cx="18" cy="18" r="15.9155" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.2" />
         <circle
           cx="18"
@@ -110,7 +110,6 @@ export function Ring({
           pathLength={100}
           strokeDasharray={`${v} 100`}
           className="ring-draw"
-          style={{ filter: `drop-shadow(0 0 4px ${color})` }}
         />
       </svg>
       <span className="absolute text-[13px] font-bold tabular-nums text-neutral-100">{label ?? `${Math.round(v)}%`}</span>
