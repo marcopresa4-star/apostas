@@ -4,6 +4,7 @@ import "./globals.css";
 // Design experiments on trial: one numbered block each, easy to drop.
 import "./experiencias.css";
 import "./aovivo.css";
+import "./jogos.css";
 import { PREFS_SCRIPT } from "@/lib/prefs";
 
 const inter = Inter({

@@ -124,25 +124,32 @@ export default async function DashboardPage() {
           />
         </Suspense>
 
-        <section className="t-before dash-card">
-          <h3 className="dash-title">{settled.length > 0 ? `Ontem acertaste ${settledWon} de ${settled.length}` : "Ontem"}</h3>
-          {settled.length === 0 && <p className="text-xs text-neutral-500">Sem sugestões de ontem já decididas.</p>}
-          {settled.slice(0, 4).map((r, i) => (
-            <div key={i} className="today-game">
-              <p className="min-w-0 flex-1">
-                <b>{r.label}</b>
-                <small>
-                  {r.home} – {r.away}
-                </small>
-              </p>
-              <span className="today-chip" data-result={r.result}>
-                {r.result === "won" ? "Certa" : "Falhou"}
-              </span>
-            </div>
-          ))}
-        </section>
-
         <aside className="t-side min-w-0 space-y-3">
+          <section className="dash-card">
+            <h3 className="dash-title">{settled.length > 0 ? `Ontem acertaste ${settledWon} de ${settled.length}` : "Ontem"}</h3>
+            {settled.length > 0 && (
+              <div className="hj-score" aria-hidden>
+                {settled.map((r, i) => (
+                  <i key={i} data-result={r.result} />
+                ))}
+              </div>
+            )}
+            {settled.length === 0 && <p className="text-xs text-neutral-500">Sem sugestões de ontem já decididas.</p>}
+            {settled.slice(0, 3).map((r, i) => (
+              <div key={i} className="today-game">
+                <p className="min-w-0 flex-1">
+                  <b>{r.label}</b>
+                  <small>
+                    {r.home} – {r.away}
+                  </small>
+                </p>
+                <span className="today-chip" data-result={r.result}>
+                  {r.result === "won" ? "Certa" : "Falhou"}
+                </span>
+              </div>
+            ))}
+          </section>
+
           <div className="dash-card">
             <h3 className="dash-title flex items-center justify-between gap-2">
               Últimas análises

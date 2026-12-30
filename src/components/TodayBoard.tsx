@@ -109,14 +109,20 @@ export default async function TodayBoard({
         <h3 className="dash-title">Palpites mais fortes do dia</h3>
         {tips.length === 0 && <p className="text-xs text-neutral-500">Sem jogos com dados suficientes para um palpite.</p>}
         {tips.map(({ g, label, p }) => (
-          <Link key={`${g.code}|${g.home}|${g.away}`} href={href(g)} className="today-game">
+          <Link key={`${g.code}|${g.home}|${g.away}`} href={href(g)} className="hj-tip">
+            <span className="hj-pair">
+              <Crest name={g.home} size={30} />
+              <Crest name={g.away} size={30} />
+            </span>
             <p className="min-w-0 flex-1">
               <b>{label}</b>
               <small>
                 {g.home} – {g.away}
               </small>
             </p>
-            <strong className="tip-p">{pct(p)}</strong>
+            <strong className="hj-ring" style={{ "--p": Math.round(p * 100) } as React.CSSProperties}>
+              <span>{pct(p)}</span>
+            </strong>
           </Link>
         ))}
         <p className="mt-1 text-[11px] text-neutral-500">Probabilidade do modelo: não diz se a odd compensa.</p>

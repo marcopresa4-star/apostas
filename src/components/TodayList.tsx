@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { PeekPanel } from "@/components/GamePeek";
 import { Crest, FormDots, LeagueCrest } from "@/components/ui";
-import OddsBar from "@/components/OddsBar";
 
 export interface TodayGame {
   key: string;
@@ -53,27 +52,53 @@ export default function TodayList({ games }: { games: TodayGame[] }) {
           ))}
         </div>
       )}
-      <div className="day-list">
-        {shown.map((g) => (
-          <button key={g.key} type="button" onClick={() => setOpen(g)} title={g.league}>
-            <time>{g.time}</time>
-            <span className="day-teams">
+      <div className="day-list hj-list">
+        {shown.map((g) => {
+          const best = Math.max(g.cells.h, g.cells.d, g.cells.a);
+          return (
+            <button key={g.key} type="button" onClick={() => setOpen(g)} title={g.league}>
+              <time>{g.time}</time>
               {(
                 [
-                  [g.home, g.formH],
-                  [g.away, g.formA],
+                  ["home", g.home, g.formH],
+                  ["away", g.away, g.formA],
                 ] as const
-              ).map(([team, form]) => (
-                <span key={team}>
-                  <Crest name={team} size={18} />
-                  <b>{team}</b>
-                  <FormDots results={[...form]} />
+              ).map(([side, team, form]) => (
+                <span key={side} className={`hj-team ${side}`}>
+                  <Crest name={team} size={30} />
+                  <span>
+                    <b>{team}</b>
+                    <FormDots results={[...form]} />
+                  </span>
                 </span>
               ))}
-            </span>
-            <OddsBar h={g.cells.h} d={g.cells.d} a={g.cells.a} />
-          </button>
-        ))}
+              <span className="hj-odds">
+                {(
+                  [
+                    ["1", g.cells.h],
+                    ["X", g.cells.d],
+                    ["2", g.cells.a],
+                  ] as const
+                ).map(([label, p]) => (
+                  <span key={label} className={p === best ? "best" : ""}>
+                    <small>{label}</small>
+                    {pct(p)}
+                  </span>
+                ))}
+              </span>
+              <span className="hj-markets">
+                <span>
+                  <small>+2,5</small>
+                  {pct(g.cells.o25 ?? 0)}
+                </span>
+                <span>
+                  <small>AM</small>
+                  {pct(g.cells.btts ?? 0)}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {open && (
