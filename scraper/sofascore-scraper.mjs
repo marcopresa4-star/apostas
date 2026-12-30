@@ -39,6 +39,7 @@
 // or agents through its REST API on :9377, with VNC login and session
 // isolation — heavier than needed here.
 
+import fs from "node:fs";
 import http from "node:http";
 
 const PORT = Number(process.env.SOFASCORE_PORT ?? 9323);
@@ -216,20 +217,53 @@ let restarts = 0;
 let lastRestartAt = null;
 let lastBrowserError = null;
 
+// Real installed Chrome passes Cloudflare more reliably than the bundled
+// stealth Chromium (which started failing verification in Dec 2026). Prefer
+// it when present; SOFASCORE_BROWSER=cloak forces CloakBrowser again and
+// SOFASCORE_CHROME_PATH points at a specific Chrome binary.
+function systemChromePath() {
+  if ((process.env.SOFASCORE_BROWSER ?? "").toLowerCase() === "cloak") return null;
+  const candidates = [
+    process.env.SOFASCORE_CHROME_PATH,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+  ].filter(Boolean);
+  return candidates.find((p) => {
+    try {
+      return fs.existsSync(p);
+    } catch {
+      return false;
+    }
+  }) ?? null;
+}
+
 async function launch() {
-  const { launchPersistentContext } = await import("cloakbrowser");
-  ctx = await launchPersistentContext({
-    userDataDir: "./.cloak-profile",
-    // Headless by default (no window). Headed only passes Cloudflare more
-    // reliably on a brand-new profile; if a challenge ever needs solving by
-    // hand, run once with SOFASCORE_HEADLESS=0, solve it, then go back.
-    headless: process.env.SOFASCORE_HEADLESS !== "0",
-    humanize: true,
-    // Fixed fingerprint: every restart with a fresh random seed looks like a
-    // new device from the same IP (bot-like). A stable seed reads as a
-    // returning visitor. Override with SOFASCORE_FINGERPRINT if ever needed.
-    args: [`--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`],
-  });
+  const chromePath = systemChromePath();
+  if (chromePath) {
+    const { chromium } = await import("playwright-core");
+    ctx = await chromium.launchPersistentContext("./.cloak-profile", {
+      executablePath: chromePath,
+      headless: process.env.SOFASCORE_HEADLESS !== "0",
+      ignoreDefaultArgs: ["--enable-automation"],
+      args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+    });
+  } else {
+    const { launchPersistentContext } = await import("cloakbrowser");
+    ctx = await launchPersistentContext({
+      userDataDir: "./.cloak-profile",
+      // Headless by default (no window). Headed only passes Cloudflare more
+      // reliably on a brand-new profile; if a challenge ever needs solving by
+      // hand, run once with SOFASCORE_HEADLESS=0, solve it, then go back.
+      headless: process.env.SOFASCORE_HEADLESS !== "0",
+      humanize: true,
+      // Fixed fingerprint: every restart with a fresh random seed looks like a
+      // new device from the same IP (bot-like). A stable seed reads as a
+      // returning visitor. Override with SOFASCORE_FINGERPRINT if ever needed.
+      args: [`--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`],
+    });
+  }
   page = null;
   // Never accumulate tabs (a past bug reopened hundreds of session tabs and
   // drowned the browser): one shared tab, everything else closed.
