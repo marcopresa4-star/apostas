@@ -217,12 +217,12 @@ let restarts = 0;
 let lastRestartAt = null;
 let lastBrowserError = null;
 
-// Real installed Chrome passes Cloudflare more reliably than the bundled
-// stealth Chromium or headless Chrome. Prefer it when present; it runs with a
-// visible window (minimize and leave open). SOFASCORE_BROWSER=cloak forces
-// CloakBrowser again and SOFASCORE_CHROME_PATH points at a specific Chrome binary.
+// CloakBrowser (latest build with a free license key) is the default headless
+// reader and the one that survives Cloudflare best. If it cannot launch, fall
+// back to the installed Chrome (visible window: headless Chrome gets blocked).
+// SOFASCORE_BROWSER=chrome skips CloakBrowser; SOFASCORE_CHROME_PATH points at
+// a specific Chrome binary.
 function systemChromePath() {
-  if ((process.env.SOFASCORE_BROWSER ?? "").toLowerCase() === "cloak") return null;
   const candidates = [
     process.env.SOFASCORE_CHROME_PATH,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -240,8 +240,33 @@ function systemChromePath() {
 }
 
 async function launch() {
+  const choice = (process.env.SOFASCORE_BROWSER ?? "").toLowerCase();
   const chromePath = systemChromePath();
-  if (chromePath) {
+  let cloakError = null;
+  if (choice !== "chrome") {
+    try {
+      const { launchPersistentContext } = await import("cloakbrowser");
+      ctx = await launchPersistentContext({
+        userDataDir: "./.cloak-profile",
+        // Headless by default (no window). Headed only passes Cloudflare more
+        // reliably on a brand-new profile; if a challenge ever needs solving by
+        // hand, run once with SOFASCORE_HEADLESS=0, solve it, then go back.
+        headless: process.env.SOFASCORE_HEADLESS !== "0",
+        humanize: true,
+        // Fixed fingerprint: every restart with a fresh random seed looks like a
+        // new device from the same IP (bot-like). A stable seed reads as a
+        // returning visitor. Override with SOFASCORE_FINGERPRINT if ever needed.
+        args: [`--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`],
+      });
+    } catch (err) {
+      cloakError = err;
+      lastBrowserError = String(err?.message ?? err).slice(0, 200);
+      if (choice === "cloak" || !chromePath) throw err;
+      console.warn(`[sofascore-scraper] CloakBrowser indisponível (${lastBrowserError}); a usar Chrome visível.`);
+    }
+  }
+  if (!ctx) {
+    if (!chromePath) throw cloakError ?? new Error("Sem browser disponível (CloakBrowser ou Chrome).");
     const { chromium } = await import("playwright-core");
     ctx = await chromium.launchPersistentContext("./.cloak-profile", {
       executablePath: chromePath,
@@ -252,20 +277,6 @@ async function launch() {
       ignoreDefaultArgs: ["--enable-automation"],
       args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"],
     });
-  } else {
-    const { launchPersistentContext } = await import("cloakbrowser");
-    ctx = await launchPersistentContext({
-      userDataDir: "./.cloak-profile",
-      // Headless by default (no window). Headed only passes Cloudflare more
-      // reliably on a brand-new profile; if a challenge ever needs solving by
-      // hand, run once with SOFASCORE_HEADLESS=0, solve it, then go back.
-      headless: process.env.SOFASCORE_HEADLESS !== "0",
-      humanize: true,
-      // Fixed fingerprint: every restart with a fresh random seed looks like a
-      // new device from the same IP (bot-like). A stable seed reads as a
-      // returning visitor. Override with SOFASCORE_FINGERPRINT if ever needed.
-      args: [`--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`],
-    });
   }
   page = null;
   // Never accumulate tabs (a past bug reopened hundreds of session tabs and
@@ -274,7 +285,7 @@ async function launch() {
     const tabs = ctx.pages();
     for (const t of tabs.slice(1)) await t.close().catch(() => {});
   } catch {
-    // A missing tab here is harmless; calls recover per-tab below.
+    // A missing tab here is harmless: calls recover per-tab below.
   }
 }
 
