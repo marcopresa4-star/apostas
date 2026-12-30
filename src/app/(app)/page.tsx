@@ -1,23 +1,16 @@
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createClient } from "@/lib/supabase/server";
-import LiveWidgetsPanel from "@/components/LiveWidgetsPanel";
-import UnfavButton from "@/components/UnfavButton";
 import Link from "next/link";
 import { Crest } from "@/components/ui";
 import HomeHero from "@/components/HomeHero";
-import TodayGames from "@/components/TodayGames";
-import { cacheGetAny } from "@/lib/sofaCache";
+import TodayBoard from "@/components/TodayBoard";
+import DayMatrix from "@/components/DayMatrix";
+import { Suspense } from "react";
 
-// The day at a glance: the live board (games you added to follow) beside what
-// you analysed last and what the bots flagged.
+// The day's games at a glance. Anything live has its own pages.
 export default async function DashboardPage() {
   await requireAdmin();
   const supabase = await createClient();
-
-  const { data: watchedMatches } = await supabase
-    .from("watched_matches")
-    .select("id, home_team, away_team, sofascore_url")
-    .order("created_at", { ascending: true });
 
   const {
     data: { user },
@@ -56,11 +49,49 @@ export default async function DashboardPage() {
     const id = `${r.league}|${r.home}|${r.away}|${r.match_date}`;
     if (!analyses.has(id) && analyses.size < 3) analyses.set(id, r);
   }
-  // Today's games come from the table "Jogos por dia" already computed: the
-  // home page never makes the scraper work.
+  const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const now = new Date();
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const matrix = user ? await cacheGetAny(supabase, user.id, `daymatrix:v4:${day}||`).catch(() => null) : null;
+  const day = dayOf(now);
+  const before = new Date(now);
+  before.setDate(before.getDate() - 1);
+  const { data: beforeRows } = user
+    ? await supabase
+        .from("calibration_picks")
+        .select("home, away, label, result")
+        .eq("user_id", user.id)
+        .eq("match_date", dayOf(before))
+        .limit(60)
+    : { data: null };
+  const settled = ((beforeRows ?? []) as { home: string; away: string; label: string; result: string | null }[]).filter(
+    (r) => r.result === "won" || r.result === "lost"
+  );
+  const settledWon = settled.filter((r) => r.result === "won").length;
+  // Success rate of the last eight weeks that have decided picks.
+  const { data: history } = user
+    ? await supabase
+        .from("calibration_picks")
+        .select("match_date, result")
+        .eq("user_id", user.id)
+        .in("result", ["won", "lost"])
+        .order("match_date", { ascending: false })
+        .limit(1000)
+    : { data: null };
+  const weeks = new Map<string, { won: number; all: number }>();
+  for (const r of (history ?? []) as { match_date: string | null; result: string }[]) {
+    if (!r.match_date) continue;
+    const monday = new Date(`${r.match_date.slice(0, 10)}T12:00:00`);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const week = dayOf(monday);
+    const w = weeks.get(week) ?? { won: 0, all: 0 };
+    w.all += 1;
+    if (r.result === "won") w.won += 1;
+    weeks.set(week, w);
+  }
+  const spark = [...weeks]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-8)
+    .map(([week, w]) => ({ week: `${week.slice(8)}/${week.slice(5, 7)}`, rate: Math.round((w.won / w.all) * 100) }));
+  const followed = (favs ?? []).map((f) => `${(f as { home?: string }).home}|${(f as { away?: string }).away}`);
 
   const alerts = (alertRows ?? []) as { id: string; home: string; away: string; minute: number; hg: number; ag: number; text: string; hit: boolean | null }[];
   const decided = (won ?? 0) + (lost ?? 0);
@@ -69,48 +100,49 @@ export default async function DashboardPage() {
   return (
     <div data-wide className="today">
       <HomeHero
-        stats={[
-          { label: "A seguir", value: (favs ?? []).length },
-          { label: "A acompanhar", value: (watchedMatches ?? []).length },
-          { label: "Sugestões certas", value: rate, suffix: "%", hint: `${won ?? 0} certas · ${lost ?? 0} falhadas` },
-        ]}
+        stats={[{ label: "Sugestões certas", value: rate, suffix: "%", hint: `${won ?? 0} certas · ${lost ?? 0} falhadas`, spark }]}
       />
 
-      <TodayGames table={matrix?.payload} day={day} />
-
-      <div className="today-grid">
-        <div className="min-w-0">
-          <LiveWidgetsPanel watched={watchedMatches ?? []} />
-
-          {(favs ?? []).length > 0 && (
-            <div className="dash-card">
-              <h3 className="dash-title">A seguir · afixam sozinhos no Ao vivo ao apito</h3>
-              <div className="grid gap-2 lg:grid-cols-2">
-                {(favs ?? []).map((f) => {
-                  const g = f as { event_id?: unknown; home?: unknown; away?: unknown; tournament?: unknown };
-                  if (typeof g.event_id !== "number") return null;
-                  const home = typeof g.home === "string" ? g.home : "";
-                  const away = typeof g.away === "string" ? g.away : "";
-                  return (
-                    <div key={g.event_id} className="today-game">
-                      <Crest name={home} size={30} />
-                      <Crest name={away} size={30} />
-                      <p className="min-w-0 flex-1">
-                        <b>
-                          {home} – {away}
-                        </b>
-                        {typeof g.tournament === "string" && <small>{g.tournament}</small>}
-                      </p>
-                      <UnfavButton eventId={g.event_id} label={`${home} vs ${away}`} />
-                    </div>
-                  );
-                })}
-              </div>
+      <div className="board">
+        {/* The day's numbers can take a while the first time: the page does not wait. */}
+        <Suspense
+          fallback={
+            <div role="status" className="t-feature dash-card">
+              <p className="mb-3 text-sm text-neutral-500">A calcular os jogos de hoje… (a primeira vez do dia demora)</p>
+              <div className="skeleton h-32" />
             </div>
-          )}
-        </div>
+          }
+        >
+          <DayMatrix
+            day={day}
+            pais=""
+            ligaSel=""
+            equipa=""
+            diretos={false}
+            refresh={false}
+            render={(table) => <TodayBoard table={table} day={day} followed={followed} />}
+          />
+        </Suspense>
 
-        <aside className="min-w-0 space-y-3">
+        <section className="t-before dash-card">
+          <h3 className="dash-title">{settled.length > 0 ? `Ontem acertaste ${settledWon} de ${settled.length}` : "Ontem"}</h3>
+          {settled.length === 0 && <p className="text-xs text-neutral-500">Sem sugestões de ontem já decididas.</p>}
+          {settled.slice(0, 4).map((r, i) => (
+            <div key={i} className="today-game">
+              <p className="min-w-0 flex-1">
+                <b>{r.label}</b>
+                <small>
+                  {r.home} – {r.away}
+                </small>
+              </p>
+              <span className="today-chip" data-result={r.result}>
+                {r.result === "won" ? "Certa" : "Falhou"}
+              </span>
+            </div>
+          ))}
+        </section>
+
+        <aside className="t-side min-w-0 space-y-3">
           <div className="dash-card">
             <h3 className="dash-title flex items-center justify-between gap-2">
               Últimas análises

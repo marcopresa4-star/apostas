@@ -1,4 +1,5 @@
 import { CountUp, Crest, FormDots } from "./ui";
+import { teamColor } from "@/lib/teamColors";
 
 // Same hue as the crest's badge, so each side of the header takes its colour.
 const hue = (name: string): number => {
@@ -7,7 +8,7 @@ const hue = (name: string): number => {
   return h;
 };
 
-export default function MatchHero({
+export default async function MatchHero({
   league,
   home,
   away,
@@ -23,13 +24,21 @@ export default function MatchHero({
   homeForm: ("V" | "E" | "D")[];
   awayForm: ("V" | "E" | "D")[];
 }) {
+  const [homeColor, awayColor] = await Promise.all([teamColor(home), teamColor(away)]);
   const slices = [
     { label: "Casa", value: chances.home, tone: "hero-home" },
     { label: "Empate", value: chances.draw, tone: "hero-draw" },
     { label: "Fora", value: chances.away, tone: "hero-away" },
   ];
   return (
-    <div className="hero" style={{ "--h1": hue(home), "--h2": hue(away) } as React.CSSProperties}>
+    <div className="hero" style={
+        {
+          "--h1": hue(home),
+          "--h2": hue(away),
+          ...(homeColor ? { "--c1": homeColor } : {}),
+          ...(awayColor ? { "--c2": awayColor } : {}),
+        } as React.CSSProperties
+      }>
       <p className="hero-league">{league}</p>
       <div className="hero-teams">
         <div className="hero-team">

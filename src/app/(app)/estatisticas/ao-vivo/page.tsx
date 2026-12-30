@@ -1,3 +1,5 @@
+import PageInfo from "@/components/PageInfo";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/requireAdmin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { LEAGUES } from "@/lib/footballData";
@@ -15,6 +17,9 @@ import EstatisticasTabs from "@/components/EstatisticasTabs";
 import SofaLiveTable, { type SofaBoardDetail, type SofaBoardRings, type SofaBoardStats } from "@/components/SofaLiveTable";
 import AoVivoFollow from "@/components/AoVivoFollow";
 import Icon from "@/components/Icon";
+import LiveWidgetsPanel from "@/components/LiveWidgetsPanel";
+import UnfavButton from "@/components/UnfavButton";
+import { Crest } from "@/components/ui";
 
 const obj = (x: unknown): Record<string, unknown> | null =>
   typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : null;
@@ -179,13 +184,15 @@ export default async function AoVivoPage() {
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="calc" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Estatísticas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Os jogos em direto agora nas tuas ligas mapeadas — e qualquer jogo estrelado ou que sigas pelo link do SofaScore
         (cola lá em baixo) — via SofaScore. Ligas fora do mapa não aparecem: o mundo tem 500+ em direto nas horas de
         ponta e nenhuma delas teria estatísticas aqui.
-      </p>
+      </PageInfo>
 
       <EstatisticasTabs />
+
+      <Following />
 
       <Suspense
         fallback={
@@ -208,6 +215,55 @@ export default async function AoVivoPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+// What you follow: the widgets of the games added by link, and the starred
+// games waiting for kickoff.
+async function Following() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const [{ data: watched }, { data: favs }] = await Promise.all([
+    supabase
+      .from("watched_matches")
+      .select("id, home_team, away_team, sofascore_url")
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("favorite_games")
+      .select("event_id, home, away, tournament")
+      .eq("user_id", user.id)
+      .is("promoted_at", null)
+      .order("created_at", { ascending: true }),
+  ]);
+  const waiting = (favs ?? []) as { event_id: number; home: string; away: string; tournament: string | null }[];
+
+  return (
+    <>
+      {(watched ?? []).length > 0 && <LiveWidgetsPanel watched={watched ?? []} />}
+      {waiting.length > 0 && (
+        <div className="dash-card">
+          <h3 className="dash-title">A seguir · afixam sozinhos no Ao vivo ao apito</h3>
+          <div className="grid gap-2 lg:grid-cols-2">
+            {waiting.map((g) => (
+              <div key={g.event_id} className="today-game">
+                <Crest name={g.home} size={30} />
+                <Crest name={g.away} size={30} />
+                <p className="min-w-0 flex-1">
+                  <b>
+                    {g.home} – {g.away}
+                  </b>
+                  {g.tournament && <small>{g.tournament}</small>}
+                </p>
+                <UnfavButton eventId={g.event_id} label={`${g.home} vs ${g.away}`} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -375,6 +431,10 @@ async function AoVivoBoard() {
           {games.length === 0
             ? "Não encontrei nenhum jogo em direto agora. Ou não há mesmo nenhum a decorrer, ou a fonte não o mostrou desta vez — tenta atualizar daqui a pouco."
             : `Há ${n(games.length)} no mundo, mas nenhum nas tuas ligas mapeadas, estrelado ou seguido — cola o link ao lado de cima se quiseres acompanhar um deles.`}
+          <br />
+          <Link href="/estatisticas/jogos-dia" className="btn-soft mt-3 inline-block px-3 py-1.5">
+            Ver os jogos de hoje
+          </Link>
         </p>
       ) : (
         <SofaLiveTable games={kept} stats={stats} form={forms} rings={rings} detail={detail} autoPinned={[...favorites]} labels={labels} feedIds={feedIds} />

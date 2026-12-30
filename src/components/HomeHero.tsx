@@ -13,7 +13,8 @@ function greeting(h: number): string {
 export default function HomeHero({
   stats,
 }: {
-  stats: { label: string; value: number; suffix?: string; hint?: string }[];
+  // spark: success rate per week, oldest first.
+  stats: { label: string; value: number; suffix?: string; hint?: string; spark?: { week: string; rate: number }[] }[];
 }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -45,6 +46,13 @@ export default function HomeHero({
               </b>
               <span>{s.label}</span>
               {s.hint && <small>{s.hint}</small>}
+              {s.spark && s.spark.length > 1 && (
+                <span className="spark" role="img" aria-label={`Acerto por semana: ${s.spark.map((w) => `${w.rate}%`).join(", ")}`}>
+                  {s.spark.map((w) => (
+                    <i key={w.week} style={{ height: `${Math.max(8, w.rate)}%` }} title={`Semana de ${w.week}: ${w.rate}%`} />
+                  ))}
+                </span>
+              )}
             </div>
           ))}
         </div>

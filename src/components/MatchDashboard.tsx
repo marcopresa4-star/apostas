@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FormDots, Ring } from "./ui";
+import { Crest, FormDots, Ring } from "./ui";
 
 export interface SideStats {
   name: string;
@@ -28,6 +28,58 @@ function Versus({ label, home, away, text }: { label: string; home: number; away
         <i className="dash-away" style={{ width: `${(away / top) * 100}%` }} />
       </span>
       <span className="text-right">{text(away)}</span>
+    </div>
+  );
+}
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const points = (g: SideStats["games"][number]) => (g.result === "V" ? 3 : g.result === "E" ? 1 : 0);
+
+// The two sides as shapes: the further out, the stronger on that axis.
+function Radar({ home, away }: { home: SideStats; away: SideStats }) {
+  const axes: [string, (s: SideStats) => number][] = [
+    ["Ataque", (s) => clamp(mean(s.games, (g) => g.gf) / 3)],
+    ["Defesa", (s) => clamp(1 - mean(s.games, (g) => g.ga) / 3)],
+    ["Forma", (s) => clamp(mean(s.games, points) / 3)],
+    ["Ambas marcam", (s) => share(s.games, (g) => g.gf > 0 && g.ga > 0)],
+    ["Mais de 2,5", (s) => share(s.games, (g) => g.gf + g.ga > 2)],
+  ];
+  const at = (i: number, r: number) => {
+    const angle = (i / axes.length) * 2 * Math.PI - Math.PI / 2;
+    return [150 + Math.cos(angle) * r * 80, 105 + Math.sin(angle) * r * 80];
+  };
+  const shape = (of: (i: number) => number) => axes.map((_, i) => at(i, of(i)).join(",")).join(" ");
+  if (home.games.length === 0 || away.games.length === 0) return null;
+  return (
+    <div className="dash-card">
+      <h3 className="dash-title">Radar · últimos 10 jogos</h3>
+      <svg viewBox="0 0 300 200" className="chart-reveal mx-auto h-72 w-full" role="img" aria-label={`Comparação em radar entre ${home.name} e ${away.name}`}>
+        {[0.33, 0.66, 1].map((r) => (
+          <polygon key={r} points={shape(() => r)} fill="none" stroke="var(--line)" />
+        ))}
+        {[home, away].map((s, side) => (
+          <polygon
+            key={side}
+            points={shape((i) => axes[i][1](s))}
+            fill={side === 0 ? "var(--home)" : "var(--away)"}
+            fillOpacity="0.18"
+            stroke={side === 0 ? "var(--home)" : "var(--away)"}
+            strokeWidth="2"
+          />
+        ))}
+        {axes.map(([label], i) => {
+          const [x, y] = at(i, 1.18);
+          return (
+            <text key={label} x={x} y={y} textAnchor={x > 160 ? "start" : x < 140 ? "end" : "middle"} dominantBaseline="middle" fontSize="9" fill="currentColor">
+              {label}
+            </text>
+          );
+        })}
+      </svg>
+      <p className="flex flex-wrap gap-4 text-xs text-neutral-400">
+        <span><i className="dash-dot dash-home" />{home.name}</span>
+        <span><i className="dash-dot dash-away" />{away.name}</span>
+      </p>
     </div>
   );
 }
@@ -109,7 +161,12 @@ export default function MatchDashboard({
 
       <div className="min-w-0 space-y-3">
         <div className="dash-card">
-          <h3 className="dash-title">Comparação · últimos 10 jogos</h3>
+          <h3 className="dash-title">Frente a frente · últimos 10 jogos</h3>
+          <div className="faceoff">
+            <span><Crest name={home.name} size={34} />{home.name}</span>
+            <span>{away.name}<Crest name={away.name} size={34} /></span>
+          </div>
+          <Versus label="Pontos por jogo" home={mean(home.games, points)} away={mean(away.games, points)} text={num} />
           <Versus label="Golos marcados" home={mean(home.games, (g) => g.gf)} away={mean(away.games, (g) => g.gf)} text={num} />
           <Versus label="Golos sofridos" home={mean(home.games, (g) => g.ga)} away={mean(away.games, (g) => g.ga)} text={num} />
           {home.corners !== null && away.corners !== null && (
@@ -127,7 +184,14 @@ export default function MatchDashboard({
             away={share(away.games, (g) => g.gf + g.ga > 2)}
             text={(v) => `${Math.round(v * 100)}%`}
           />
+          <Versus
+            label="Sem sofrer"
+            home={share(home.games, (g) => g.ga === 0)}
+            away={share(away.games, (g) => g.ga === 0)}
+            text={(v) => `${Math.round(v * 100)}%`}
+          />
         </div>
+        <Radar home={home} away={away} />
         <GoalsChart home={home} away={away} />
       </div>
 

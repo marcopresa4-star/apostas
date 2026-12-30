@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES, isInternational } from "@/lib/footballData";
 import { fitInternational, predictInternational } from "@/lib/internationalModel";
@@ -296,11 +297,11 @@ export default async function LivePage({
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="calc" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Estatísticas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Um jogo a decorrer: cola o link do jogo no SofaScore (lido pelo scraper local, de minuto a minuto) ou escolhe um
         dos teus jogos, e vê o que ainda pode acontecer, com a odd justa para comparares com a odd live da
         casa. Sem scraper ligado, escreve o resultado e o minuto à mão.
-      </p>
+      </PageInfo>
 
       <EstatisticasTabs />
 

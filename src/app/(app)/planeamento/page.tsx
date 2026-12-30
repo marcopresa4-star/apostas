@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES } from "@/lib/footballData";
 import { createClient } from "@/lib/supabase/server";
@@ -57,10 +58,10 @@ export default async function PlaneamentoPage() {
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="plan" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Planeamento Live</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Tabelas com os jogos que encaixam nos teus filtros — para preparar o live. Escolhe o dia (ontem, hoje ou
         amanhã); cada tabela fica só com os jogos desse dia que cumprem o padrão.
-      </p>
+      </PageInfo>
       <PlaneamentoClient tables={tables} leagues={leagues} favIds={[...favIds]} />
     </div>
   );

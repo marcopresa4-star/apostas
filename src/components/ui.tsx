@@ -149,6 +149,33 @@ export function CrestIdsProvider({ ids, children }: { ids: Record<string, number
   return <CrestIds.Provider value={ids}>{children}</CrestIds.Provider>;
 }
 
+const LeagueIds = createContext<Record<string, number>>({});
+
+// Keyed by both the league's code and its label.
+export function LeagueIdsProvider({ ids, children }: { ids: Record<string, number>; children: React.ReactNode }) {
+  return <LeagueIds.Provider value={ids}>{children}</LeagueIds.Provider>;
+}
+
+// The competition's badge; nothing when the league is not mapped or has no image.
+export function LeagueCrest({ league, size = 18, dark = false }: { league: string; size?: number; dark?: boolean }) {
+  const id = useContext(LeagueIds)[league];
+  const [failed, setFailed] = useState(false);
+  if (!id || failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://api.sofascore.app/api/v1/unique-tournament/${id}/image${dark ? "/dark" : ""}`}
+      alt=""
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="league-crest"
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
 export function Crest({ name, size = 28, teamId: given }: { name: string; size?: number; teamId?: number }) {
   const known = useContext(CrestIds)[crestKey(name)];
   const teamId = given ?? known;
@@ -209,7 +236,7 @@ export function Empty({
   action?: { label: string; href?: string; onClick?: () => void };
 }) {
   return (
-    <div className="glass flex flex-col items-center px-6 py-12 text-center">
+    <div className="glass empty-pitch flex flex-col items-center px-6 py-12 text-center">
       <span className="empty-orb mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sky-400/10 text-sky-300 ring-1 ring-sky-400/30">
         {icon}
       </span>

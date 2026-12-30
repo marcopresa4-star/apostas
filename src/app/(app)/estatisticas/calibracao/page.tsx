@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES, isInternational } from "@/lib/footballData";
 import { createClient } from "@/lib/supabase/server";
@@ -153,9 +154,9 @@ export default async function CalibracaoPage() {
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="calc" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Estatísticas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Acerto real das sugestões do Comparar: o que o modelo disse contra o que aconteceu, por família de mercado.
-      </p>
+      </PageInfo>
 
       <EstatisticasTabs />
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Crest } from "./ui";
+import PeekButton from "./GamePeek";
 import { formatOdd } from "@/lib/multiples";
-import type { Fixture, PlayedMatch, Prediction } from "@/lib/footballModel";
+import { gamesOf, type Fixture, PlayedMatch, Prediction } from "@/lib/footballModel";
 import { pickWhy, type Pick } from "@/lib/recommendation";
 
 export interface RoundRow {
@@ -53,6 +54,30 @@ export default function RoundTable({
               </span>
             ))}
           </Link>
+
+          {status === "upcoming" && p && (
+            <PeekButton
+              data={{
+                title: `${dayMonth(f.date)}${f.time ? ` · ${f.time}` : ""}`,
+                teams: [f.team1, f.team2].map((team, side) => ({
+                  name: team,
+                  form: matches ? gamesOf(matches, team).slice(0, 5).map((g) => g.result) : undefined,
+                  value: pct(side === 0 ? p.fullTime.home : p.fullTime.away),
+                  label: side === 0 ? "Casa" : "Fora",
+                })),
+                bar: { h: p.fullTime.home, d: p.fullTime.draw, a: p.fullTime.away },
+                rows: [
+                  { label: "Empate", value: pct(p.fullTime.draw) },
+                  { label: "Golos esperados", value: `${dot(p.lambdaHome)} – ${dot(p.lambdaAway)}` },
+                  { label: "Mais de 2,5 golos", value: pct(p.over["2.5"]) },
+                  { label: "Ambas marcam", value: pct(p.bothScore) },
+                  ...(pick ? [{ label: `Sugestão: ${pick.label}`, value: pct(pick.p) }] : []),
+                ],
+                href: `/estatisticas?${new URLSearchParams({ liga, casa: f.team1, fora: f.team2, ...(fonte === "sofa" ? { fonte: "sofa" } : {}) })}`,
+                hrefLabel: "Abrir análise completa",
+              }}
+            />
+          )}
 
           {status === "played" && <p className="text-xs text-neutral-500">Terminado</p>}
           {status === "missing" && (

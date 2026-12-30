@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -76,10 +77,10 @@ export default async function ValuePage({
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="gem" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Value Bets</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Compara a odd da casa com a probabilidade do modelo: só aparece onde a odd paga acima do justo (valor
         esperado positivo). Valor não é garantia — é vantagem a longo prazo. Gere a banca com responsabilidade.
-      </p>
+      </PageInfo>
 
       <ValueFilters
         leagues={leagues.map((l) => ({ code: l.code, label: l.label }))}
@@ -273,8 +274,8 @@ async function ValueResults({
           <p className="text-[11px] uppercase tracking-wide text-neutral-500">edge médio</p>
         </div>
         <div className="glass p-4 text-center">
-          <p className="truncate text-sm font-bold text-neutral-100">{best ? `${best.home} (${best.market})` : "—"}</p>
-          <p className="text-[11px] uppercase tracking-wide text-neutral-500">melhor ({best ? `+${Math.round(best.edge * 100)}%` : "—"})</p>
+          <p className="font-display text-3xl font-extrabold text-emerald-400">{tally.oddsTotal}</p>
+          <p className="text-[11px] uppercase tracking-wide text-neutral-500">jogos com odds</p>
         </div>
       </div>
 
@@ -283,8 +284,34 @@ async function ValueResults({
           {tally.fixturesTotal} jogos no período, {tally.oddsTotal} com odds reais. Alarga as datas, baixa o edge ou inclui mais ligas.
         </Empty>
       ) : (
+        <>
+        {best && (
+          <section className="best-pick ink-dark">
+            <div className="min-w-0 flex-1">
+              <small>Melhor aposta de valor · {best.leagueLabel} · {dayMonth(best.date)}{best.time ? ` às ${best.time.slice(0, 5)}` : ""}</small>
+              <p className="best-teams">
+                <Crest name={best.home} size={44} />
+                <span>{best.home} – {best.away}</span>
+                <Crest name={best.away} size={44} />
+              </p>
+              <p className="best-market">
+                {best.market} <b>{oddText(best.odd)}</b> <span>justa {oddText(best.fair)} · modelo {pct(best.p)}</span>
+              </p>
+              {best.why && <p className="best-why">{best.why}</p>}
+              <Link href={`/estatisticas?${new URLSearchParams({ liga: best.league, casa: best.home, fora: best.away })}`} className="btn-glow mt-3 inline-block px-3 py-1.5 text-sm">
+                Analisar no Comparar →
+              </Link>
+            </div>
+            <svg viewBox="0 0 120 70" className="best-gauge" role="img" aria-label={`Vantagem de ${Math.round(best.edge * 100)}%`}>
+              <path d="M10 60A50 50 0 0 1 110 60" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="10" strokeLinecap="round" />
+              <path d="M10 60A50 50 0 0 1 110 60" fill="none" stroke="#3ecf8e" strokeWidth="10" strokeLinecap="round" pathLength="100" strokeDasharray={`${Math.min(100, (best.edge / 0.3) * 100)} 100`} />
+              <text x="60" y="52" textAnchor="middle" fontSize="20" fontWeight="800" fill="#fff">+{Math.round(best.edge * 100)}%</text>
+              <text x="60" y="66" textAnchor="middle" fontSize="8" fill="#aab1c6">vantagem</text>
+            </svg>
+          </section>
+        )}
         <div className="value-list">
-          {picks.map((p) => (
+          {picks.slice(1).map((p) => (
             <div key={`${p.league}|${p.home}|${p.away}|${p.market}`} className="glass slip p-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex shrink-0 -space-x-2">
@@ -343,6 +370,7 @@ async function ValueResults({
             </div>
           ))}
         </div>
+        </>
       )}
       <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">
         {tally.fixturesTotal} jogos no período, {tally.oddsTotal} com odds reais{tally.truncated ? ` (limite de ${MAX_EVENTS} leituras por análise)` : ""}.

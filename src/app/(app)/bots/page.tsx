@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES } from "@/lib/footballData";
 import { createClient } from "@/lib/supabase/server";
@@ -55,11 +56,11 @@ export default async function BotsPage() {
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="bot" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Bots</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Robôs que vigiam jogos ao vivo e avisam quando as tuas condições se verificam — em qualquer página do site,
         com um separador aberto. De browser fechado nada corre (não há servidor sempre-ligado), nem há push para o
         telemóvel: o alerta é do browser.
-      </p>
+      </PageInfo>
       <BotsClient bots={bots ?? []} alerts={alerts ?? []} alertStats={alertStats} leagues={leagues} />
     </div>
   );

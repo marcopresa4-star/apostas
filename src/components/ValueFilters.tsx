@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { VALUE_MARKETS } from "@/lib/valueMarkets";
+import { LeagueCrest } from "@/components/ui";
 
 // Fully interactive filters: every choice reflects instantly (the old
 // server-rendered radios only restyled after submitting, looking dead).
@@ -27,6 +28,7 @@ export default function ValueFilters({
   const [conf, setConf] = useState<string>(initial.conf);
   const [datas, setDatas] = useState<string>(initial.datas);
   const [openComp, setOpenComp] = useState(false);
+  const [aberto, setAberto] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [presets, setPresets] = useState<{ name: string; v: { ligas: string[]; mercados: string[]; edge: number; oddmax: string; conf: string; datas: string } }[]>([]);
   // Browser-only presets hydrate after mount (same pattern as the favorites).
@@ -91,7 +93,30 @@ export default function ValueFilters({
   return (
     <form method="get" action="/value" className="mb-4 glass p-5">
       <input type="hidden" name="analisar" value="1" />
-      <div className="space-y-5">
+      {/* Always in view: the dates, the button that opens the rest, and analyse. */}
+      <div className="filter-bar">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { v: "hoje", l: "Hoje" },
+            { v: "amanha", l: "Amanhã" },
+            { v: "7d", l: "Próx. 7 dias" },
+            { v: "14d", l: "Próx. 14 dias" },
+          ].map((d) => (
+            <label key={d.v} className={pill(datas === d.v)}>
+              <input type="radio" name="datas" value={d.v} checked={datas === d.v} onChange={() => setDatas(d.v)} className="sr-only" />
+              {d.l}
+            </label>
+          ))}
+        </div>
+        <button type="button" aria-expanded={aberto} onClick={() => setAberto((o) => !o)} className={pill(aberto)}>
+          Filtros · {mercados.length} mercados · +{Math.round(edge * 100)}% {aberto ? "▴" : "▾"}
+        </button>
+        <button type="submit" className="btn-glow px-5 py-2 text-sm">
+          Analisar jogos
+        </button>
+      </div>
+      {/* Hidden, not removed: these inputs are still sent with the form. */}
+      <div className="mt-5 space-y-5" hidden={!aberto}>
         <div>
           <div className="mb-2 flex items-center gap-3">
             <button
@@ -123,6 +148,7 @@ export default function ValueFilters({
                     onChange={() => toggle(ligas, l.code, setLigas)}
                     className="accent-emerald-500"
                   />
+                  <LeagueCrest league={l.code} size={16} />
                   {l.label}
                 </label>
               ))}
@@ -218,22 +244,6 @@ export default function ValueFilters({
               ))}
             </div>
           </div>
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">Datas</p>
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { v: "hoje", l: "Hoje" },
-                { v: "amanha", l: "Amanhã" },
-                { v: "7d", l: "Próx. 7 dias" },
-                { v: "14d", l: "Próx. 14 dias" },
-              ].map((d) => (
-                <label key={d.v} className={pill(datas === d.v)}>
-                  <input type="radio" name="datas" value={d.v} checked={datas === d.v} onChange={() => setDatas(d.v)} className="sr-only" />
-                  {d.l}
-                </label>
-              ))}
-            </div>
-          </div>
         </div>
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
@@ -270,12 +280,6 @@ export default function ValueFilters({
           <p className="mt-1 text-[11px] text-neutral-500">Ficam neste browser. Aplicar só preenche — carrega em Analisar.</p>
         </div>
         <div>
-          <button
-            type="submit"
-            className="btn-glow px-5 py-2 text-sm"
-          >
-            Analisar jogos
-          </button>
           <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
             Só contam jogos com odds reais da casa (regra geral, poucos dias antes do jogo) e equipas com 5+ jogos nos
             dados. A primeira análise demora minutos em cache fria; depois é rápido.

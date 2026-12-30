@@ -22,6 +22,8 @@ export default function DayFilters({
   const [diretos, setDiretos] = useState(initial.diretos === "1" ? "1" : "0");
   const [vista, setVista] = useState(initial.vista === "detalhada" ? "detalhada" : "compacta");
   const formRef = useRef<HTMLFormElement>(null);
+  const ativos = [initial.pais, initial.liga, initial.equipa].filter(Boolean).length;
+  const [aberto, setAberto] = useState(ativos > 0);
   const field =
     "rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 py-1.5 text-sm text-neutral-100 outline-none focus:border-emerald-500";
   const visibleLeagues = leagues.filter((l) => pais === "" || l.country === pais);
@@ -88,6 +90,15 @@ export default function DayFilters({
           Detalhada
         </button>
       </span>
+      <button
+        type="button"
+        aria-expanded={aberto}
+        onClick={() => setAberto((o) => !o)}
+        className={`${field} font-medium`}
+      >
+        Filtros{ativos > 0 ? ` (${ativos})` : ""} {aberto ? "▴" : "▾"}
+      </button>
+      <div className={aberto ? "flex basis-full flex-wrap items-center justify-center gap-2" : "hidden"}>
       <select
         name="pais"
         defaultValue={initial.pais}
@@ -123,6 +134,7 @@ export default function DayFilters({
       <button type="submit" className="btn-glow px-3 py-1.5 text-sm">
         Filtrar
       </button>
+      </div>
     </form>
   );
 }

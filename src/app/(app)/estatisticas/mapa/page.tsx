@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import Link from "next/link";
 import { LEAGUES, isInternational, loadLeague } from "@/lib/footballData";
@@ -97,12 +98,12 @@ export default async function MapaPage({
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="calc" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Estatísticas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Mapeamento SofaScore (fase 1): dizer onde vive cada liga no SofaScore para o histórico vir de lá em vez dos
         ficheiros. {mapped} de {leagues.length} ligas de clubes mapeadas; as competições de seleções (Liga das Nações,
         Europeus, Mundiais) e as seleções em si vivem na aba <span className="text-neutral-300">Seleções</span>. Precisa
         da migração 0033 e do scraper ligado.
-      </p>
+      </PageInfo>
 
       <EstatisticasTabs />
 

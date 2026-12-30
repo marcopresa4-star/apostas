@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import FavoriteButton from "@/components/FavoriteButton";
+import { LeagueCrest } from "@/components/ui";
 import { LEAGUES, isInternational, isIntlCompetition } from "@/lib/footballData";
 import { loadMaps, linkLocalName, fetchLiveEntries, seasonUpcomingExtra, seasonRecentLite, tournamentLiveFixtures, tournamentSeasons, type SofaFixture } from "@/lib/sofaHistory";
 import { loadSofaLeague } from "@/lib/sofaLeague";
@@ -461,6 +462,7 @@ export default async function DayDetail({
         shown.map((lg) => (
           <div key={lg.code} className="overflow-x-auto glass">
             <p className="league-head">
+              <LeagueCrest league={lg.code} size={20} dark />
               {lg.label} · {lg.rows.length} {lg.rows.length === 1 ? "jogo" : "jogos"}
             </p>
             <table className="w-full min-w-[64rem] text-sm">

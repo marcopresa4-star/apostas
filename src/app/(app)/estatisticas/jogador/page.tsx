@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createClient } from "@/lib/supabase/server";
@@ -26,11 +27,11 @@ export default async function JogadorPage({
         <span className="title-glow">Análise Jogador</span>
         <span className="hero-underline" />
       </h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Cola o link do jogador no SofaScore e vê faltas, remates, pé esquerdo/direito, cabeça, xG, cartões e os
         mercados que esses números já cumpriram. Para guarda-redes mostra defesas, golos sofridos, jogos sem sofrer
         golos, % defesas, penalties, saídas em cruzamento e socos.
-      </p>
+      </PageInfo>
       <EstatisticasTabs />
 
       <form action="/estatisticas/jogador" method="get" className="mb-4 flex max-w-4xl flex-wrap gap-2">

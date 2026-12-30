@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES } from "@/lib/footballData";
 import { createClient } from "@/lib/supabase/server";
@@ -23,11 +24,11 @@ export default async function MultiplasPage() {
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="dice" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Múltiplas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Gerador de acumuladas para as tuas ligas mapeadas: escolhe dias, ligas, tipos de aposta com intervalo de odd
         e quantidade de jogos. Só entram pernas com odd real da casa, escolhidas por valor (modelo vs casa), uma por
         jogo. A geração lê uma odd por jogo e pode demorar minutos à primeira.
-      </p>
+      </PageInfo>
       <MultiplasClient leagues={leagues} today={today} />
     </div>
   );

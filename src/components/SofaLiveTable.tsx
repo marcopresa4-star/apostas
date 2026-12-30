@@ -2,6 +2,7 @@
 
 import Icon from "@/components/Icon";
 import Link from "next/link";
+import PeekButton from "@/components/GamePeek";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { SofaLiveEntry } from "@/lib/sofascore";
@@ -641,6 +642,27 @@ export default function SofaLiveTable({
           <span className="block text-neutral-100">
             {g.home} <span className="text-neutral-600">vs</span> {g.away}
           </span>
+          <PeekButton
+            data={{
+              title: leagueOf(g),
+              teams: [
+                { name: g.home, form: f?.home, value: String(g.homeGoals ?? "?"), label: "Casa" },
+                { name: g.away, form: f?.away, value: String(g.awayGoals ?? "?"), label: "Fora" },
+              ],
+              rows: [
+                ...(d?.ht ? [{ label: "Ao intervalo", value: `${d.ht[0]}–${d.ht[1]}` }] : []),
+                ...(d?.odds
+                  ? [
+                      { label: "Odd casa", value: d.odds.home.toFixed(2).replace(".", ",") },
+                      { label: "Odd empate", value: d.odds.draw.toFixed(2).replace(".", ",") },
+                      { label: "Odd fora", value: d.odds.away.toFixed(2).replace(".", ",") },
+                    ]
+                  : []),
+              ],
+              href,
+              hrefLabel: "Abrir na calculadora ao vivo",
+            }}
+          />
         </td>
         <td className="px-4 py-3 text-center text-base font-semibold whitespace-nowrap text-neutral-100">
           {g.homeGoals ?? "?"}–{g.awayGoals ?? "?"}
@@ -679,7 +701,7 @@ export default function SofaLiveTable({
         <td className="px-4 py-3 text-right whitespace-nowrap">
           {feedAction(g, "mr-2 text-xs font-medium")}
           {added.has(g.id) ? (
-            <Link href="/" title="Ver nos Jogos" className="text-xs font-medium text-emerald-400 hover:underline">
+            <Link href="/estatisticas/ao-vivo" title="Ver nos Jogos" className="text-xs font-medium text-emerald-400 hover:underline">
               ✓ Nos Jogos
             </Link>
           ) : (

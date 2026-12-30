@@ -78,6 +78,9 @@ export default function StandingsTable({
     strongest && { label: "Mais forte", team: strongest.standing.team, text: `${strongest.rating.goalDiff > 0 ? "+" : ""}${num(strongest.rating.goalDiff)} golos por jogo` },
   ].filter((k) => !!k);
 
+  // Positions only: which places give Europe or go down differs per league.
+  const zoned = lines.length >= 12;
+
   return (
     <>
     <div className="kpi-row">
@@ -129,7 +132,7 @@ export default function StandingsTable({
                     : ""
               }
             >
-              <td className="px-2 py-2">
+              <td className="px-2 py-2" data-zone={!zoned ? undefined : i < 4 ? "top" : i >= lines.length - 3 ? "bottom" : undefined}>
                 <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${i === 0 ? "bg-amber-400/20 text-amber-300" : i === 1 ? "bg-neutral-300/15 text-neutral-200" : i === 2 ? "bg-orange-500/15 text-orange-300" : "text-neutral-500"}`}>
                   {i + 1}
                 </span>
@@ -187,6 +190,12 @@ export default function StandingsTable({
         </tbody>
       </table>
     </div>
+    {zoned && (
+      <p className="zone-key">
+        <span data-zone="top">4 primeiros</span>
+        <span data-zone="bottom">3 últimos</span>
+      </p>
+    )}
     </>
   );
 }

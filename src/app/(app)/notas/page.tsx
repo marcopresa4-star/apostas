@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createClient } from "@/lib/supabase/server";
 import NotasClient from "@/components/NotasClient";
@@ -24,10 +25,10 @@ export default async function NotasPage() {
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="note" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Notas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Bloco de notas para jogos a seguir, ideias de apostas e lembretes. Guarda sozinho enquanto escreves — sem
         quadro táctico, só notas.
-      </p>
+      </PageInfo>
       <NotasClient initial={initial} />
     </div>
   );

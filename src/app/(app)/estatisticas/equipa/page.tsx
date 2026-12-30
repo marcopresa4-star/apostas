@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import { Crest, CountUp } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -64,9 +65,9 @@ export default async function EquipaPage({
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="search" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Análise Equipa</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Escolhe uma equipa das ligas mapeadas e vê a época, a forma e quando marca e sofre.
-      </p>
+      </PageInfo>
       <EstatisticasTabs />
       {user && (
         <Suspense fallback={null}>

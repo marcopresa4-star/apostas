@@ -1,3 +1,4 @@
+import PageInfo from "@/components/PageInfo";
 import CardsLoading from "@/components/Skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -58,31 +59,36 @@ export default async function JogosDiaPage({
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="calc" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Estatísticas</span><span className="hero-underline" /></h1>
-      <p className="mb-4 max-w-4xl text-sm text-neutral-500">
+      <PageInfo>
         Os jogos do dia das ligas mapeadas. Quando um jogo está a decorrer, aparece o minuto e abre direto na
         calculadora live.
-      </p>
+      </PageInfo>
 
       <EstatisticasTabs />
 
+      <nav className="day-strip" aria-label="Escolher o dia">
+        {[-2, -1, 0, 1, 2, 3, 4].map((offset) => {
+          const d = shift(day, offset);
+          const date = new Date(`${d}T12:00:00`);
+          const keep = { ...(pais ? { pais } : {}), ...(ligaSel ? { liga: ligaSel } : {}), ...(equipa ? { equipa } : {}), ...(detalhada ? { vista: "detalhada" } : {}) };
+          return (
+            <Link key={d} href={`/estatisticas/jogos-dia?${new URLSearchParams({ data: d, ...keep })}`} aria-current={offset === 0 ? "date" : undefined}>
+              <small>
+                {d === today ? "Hoje" : d === shift(today, -1) ? "Ontem" : d === shift(today, 1) ? "Amanhã" : date.toLocaleDateString("pt-PT", { weekday: "short" })}
+              </small>
+              <b>{date.getDate()}</b>
+              <small>{date.toLocaleDateString("pt-PT", { month: "short" })}</small>
+            </Link>
+          );
+        })}
+      </nav>
+
       <div className="mb-4 flex max-w-4xl flex-wrap items-center gap-2">
-        <Link
-          href={`/estatisticas/jogos-dia?${new URLSearchParams({ data: shift(day, -1) })}`}
-          className="btn-soft rounded-lg border border-white/[0.09] px-3 py-1.5 text-sm text-neutral-300 hover:border-white/[0.18]"
-        >
-          ‹
-        </Link>
         <Link
           href="/estatisticas/jogos-dia"
           className="btn-soft rounded-lg border border-white/[0.09] px-3 py-1.5 text-sm text-neutral-300 hover:border-white/[0.18]"
         >
           Hoje
-        </Link>
-        <Link
-          href={`/estatisticas/jogos-dia?${new URLSearchParams({ data: shift(day, 1) })}`}
-          className="btn-soft rounded-lg border border-white/[0.09] px-3 py-1.5 text-sm text-neutral-300 hover:border-white/[0.18]"
-        >
-          ›
         </Link>
         <form method="get" action="/estatisticas/jogos-dia" className="flex items-center gap-2">
           <input

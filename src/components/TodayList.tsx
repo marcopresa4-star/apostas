@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { PeekPanel } from "@/components/GamePeek";
+import { Crest, FormDots, LeagueCrest } from "@/components/ui";
+import OddsBar from "@/components/OddsBar";
+
+export interface TodayGame {
+  key: string;
+  href: string;
+  time: string;
+  league: string;
+  home: string;
+  away: string;
+  cells: Record<string, number>;
+  formH: ("V" | "E" | "D")[];
+  formA: ("V" | "E" | "D")[];
+}
+
+const MARKETS: [string, string][] = [
+  ["o15", "Mais de 1,5 golos"],
+  ["o25", "Mais de 2,5 golos"],
+  ["btts", "Ambas marcam"],
+  ["ht05", "Golo na 1.ª parte"],
+  ["h2p", "Golo nas 2 partes"],
+];
+
+const pct = (p: number): string => `${Math.round(p * 100)}%`;
+
+// Today's games: filter by league, and a side panel to peek at one.
+export default function TodayList({ games }: { games: TodayGame[] }) {
+  const [league, setLeague] = useState("");
+  const [open, setOpen] = useState<TodayGame | null>(null);
+  const leagues = [...new Set(games.map((g) => g.league))];
+  const shown = league ? games.filter((g) => g.league === league) : games;
+
+  return (
+    <section className="t-list dash-card">
+      <h3 className="dash-title flex items-center justify-between gap-2">
+        Jogos de hoje · {shown.length}
+        <Link href="/estatisticas/jogos-dia" className="text-xs font-semibold text-emerald-400">
+          Ver tudo
+        </Link>
+      </h3>
+      {leagues.length > 1 && (
+        <div className="league-chips">
+          {["", ...leagues].map((l) => (
+            <button key={l} type="button" aria-pressed={league === l} onClick={() => setLeague(l)}>
+              {l && <LeagueCrest league={l} size={14} />}
+              {l || "Todas"}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="day-list">
+        {shown.map((g) => (
+          <button key={g.key} type="button" onClick={() => setOpen(g)} title={g.league}>
+            <time>{g.time}</time>
+            <span className="day-teams">
+              {(
+                [
+                  [g.home, g.formH],
+                  [g.away, g.formA],
+                ] as const
+              ).map(([team, form]) => (
+                <span key={team}>
+                  <Crest name={team} size={18} />
+                  <b>{team}</b>
+                  <FormDots results={[...form]} />
+                </span>
+              ))}
+            </span>
+            <OddsBar h={g.cells.h} d={g.cells.d} a={g.cells.a} />
+          </button>
+        ))}
+      </div>
+
+      {open && (
+        <PeekPanel
+          onClose={() => setOpen(null)}
+          data={{
+            title: `${open.time} · ${open.league}`,
+            teams: [
+              { name: open.home, form: open.formH, value: pct(open.cells.h), label: "Casa" },
+              { name: open.away, form: open.formA, value: pct(open.cells.a), label: "Fora" },
+            ],
+            bar: { h: open.cells.h, d: open.cells.d, a: open.cells.a },
+            rows: [["Empate", open.cells.d] as const, ...MARKETS.map(([k, l]) => [l, open.cells[k] ?? 0] as const)].map(
+              ([label, p]) => ({ label, value: pct(p) })
+            ),
+            href: open.href,
+            hrefLabel: "Abrir análise completa",
+          }}
+        />
+      )}
+    </section>
+  );
+}

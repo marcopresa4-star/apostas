@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import FavoriteButton from "@/components/FavoriteButton";
+import PeekButton from "@/components/GamePeek";
+import { LeagueCrest } from "@/components/ui";
 import { LEAGUES, isInternational, isIntlCompetition } from "@/lib/footballData";
 import { loadMaps, linkLocalName, fetchLiveEntries, seasonUpcomingExtra, seasonRecentLite, tournamentLiveFixtures, tournamentSeasons, type SofaFixture } from "@/lib/sofaHistory";
 import { loadSofaLeague } from "@/lib/sofaLeague";
 import { fetchSofaLiveNow } from "@/lib/sofaBoard";
 import { cacheGetAny, cacheSet, HOUR_MS } from "@/lib/sofaCache";
 import { prewarmDayDetail } from "@/components/DayDetail";
-import { leagueRates, predict } from "@/lib/footballModel";
+import { gamesOf, leagueRates, predict } from "@/lib/footballModel";
 import { matchTotalOver, MIN_GAMES } from "@/lib/recommendation";
 
 // Market matrix for one day: model chance + fair odd per game, per market.
@@ -28,9 +30,12 @@ interface MatrixRow {
   cells: Record<string, number>;
   games: number;
   fragile: boolean;
+  // Last five results, most recent first.
+  formH: ("V" | "E" | "D")[];
+  formA: ("V" | "E" | "D")[];
 }
 
-interface MatrixLeague {
+export interface MatrixLeague {
   code: string;
   label: string;
   rows: MatrixRow[];
@@ -84,6 +89,7 @@ export default async function DayMatrix({
   equipa,
   diretos,
   refresh,
+  render,
 }: {
   day: string;
   pais: string;
@@ -91,6 +97,8 @@ export default async function DayMatrix({
   equipa: string;
   diretos: boolean;
   refresh: boolean;
+  // Another view over the same day's numbers (the home page), instead of the table.
+  render?: (table: MatrixLeague[]) => React.ReactNode;
 }) {
   const supabase = await createClient();
   const {
@@ -113,7 +121,7 @@ export default async function DayMatrix({
   const labelOf = (code: string): string => leagues.find((l) => l.code === code)?.label ?? code;
   const now = new Date();
 
-  const cacheKey = `daymatrix:v4:${day}|${pais}|${ligaSel}`;
+  const cacheKey = `daymatrix:v5:${day}|${pais}|${ligaSel}`;
   const meta = refresh ? null : await cacheGetAny(supabase, user.id, cacheKey).catch(() => null);
   const age = meta ? now.getTime() - meta.fetchedAt : Infinity;
   let table: MatrixLeague[] = [];
@@ -224,6 +232,8 @@ export default async function DayMatrix({
           cells,
           games,
           fragile,
+          formH: gamesOf(data.matches, home).slice(0, 5).map((g) => g.result),
+          formA: gamesOf(data.matches, away).slice(0, 5).map((g) => g.result),
         });
       }
       if (rows.length > 0) {
@@ -250,7 +260,8 @@ export default async function DayMatrix({
       await cacheSet(supabase, user.id, cacheKey, table).catch(() => {});
       // A compacta ficou pronta: pré-aquecer a detalhada do mesmo dia em
       // segundo plano para o próximo clique não esperar minutos.
-      prewarmDayDetail(supabase, user.id, day, pais, ligaSel);
+      // Not from the home page: that would read odds on every visit of a new day.
+      if (!render) prewarmDayDetail(supabase, user.id, day, pais, ligaSel);
     }
   };
 
@@ -287,6 +298,7 @@ export default async function DayMatrix({
     }))
     .filter((l) => l.rows.length > 0);
   shown.sort((a, b) => a.label.localeCompare(b.label));
+  if (render) return <>{render(shown)}</>;
   const nRows = shown.reduce((s, l) => s + l.rows.length, 0);
 
   return (
@@ -346,11 +358,16 @@ export default async function DayMatrix({
       {shown.length === 0 ? (
         <p className="glass max-w-4xl px-4 py-10 text-center text-sm text-neutral-400">
           {diretos ? "Nenhum jogo a decorrer agora nos filtros escolhidos." : "Sem jogos para a matriz neste dia e filtros."}
+          <br />
+          <Link href="/estatisticas/jogos-dia" className="btn-soft mt-3 inline-block px-3 py-1.5">
+            Ver os jogos de hoje
+          </Link>
         </p>
       ) : (
         shown.map((l) => (
           <div key={l.code} className="overflow-x-auto glass">
             <p className="league-head">
+              <LeagueCrest league={l.code} size={20} dark />
               {l.label} · {l.rows.length} {l.rows.length === 1 ? "jogo" : "jogos"}
             </p>
             <table className="w-full min-w-[52rem] text-sm">
@@ -379,6 +396,21 @@ export default async function DayMatrix({
                       >
                         {r.home} <span className="text-neutral-600">vs</span> {r.away}
                       </Link>
+                      <span className="ml-2">
+                        <PeekButton
+                          data={{
+                            title: `${r.time ? r.time.slice(0, 5) : "—"} · ${l.label}`,
+                            teams: [
+                              { name: r.home, form: r.formH, value: `${Math.round(r.cells.h * 100)}%`, label: "Casa" },
+                              { name: r.away, form: r.formA, value: `${Math.round(r.cells.a * 100)}%`, label: "Fora" },
+                            ],
+                            bar: { h: r.cells.h, d: r.cells.d, a: r.cells.a },
+                            rows: COLS.filter((c) => c.key !== "h" && c.key !== "a").map((c) => ({ label: c.label, value: pct1(r.cells[c.key] ?? 0) })),
+                            href: `/estatisticas?${new URLSearchParams({ liga: l.code, casa: r.home, fora: r.away })}`,
+                            hrefLabel: "Abrir análise completa",
+                          }}
+                        />
+                      </span>
                       {r.fragile && (
                         <span title={`Só ${r.games} jogo${r.games === 1 ? "" : "s"} desta competição nos dados`} className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
                           poucos jogos
