@@ -188,7 +188,7 @@ function ResultChip({ game, name }: { game: TeamGame; name: string }) {
       </span>
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[18rem] rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-left shadow-xl group-focus-within:block group-hover:block"
+        className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[18rem] rounded-lg border border-white/[0.09] bg-[var(--surface)] px-3 py-2 text-left shadow-xl group-focus-within:block group-hover:block"
       >
         <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
           {shortDate(game.date)} · {game.competition ? `${game.competition} · ` : ""}
@@ -255,7 +255,7 @@ function TeamCard({
             </span>
             <span
               role="tooltip"
-              className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[18rem] rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-left shadow-xl group-focus-within:block group-hover:block"
+              className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[18rem] rounded-lg border border-white/[0.09] bg-[var(--surface)] px-3 py-2 text-left shadow-xl group-focus-within:block group-hover:block"
             >
               <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
                 {shortDate(f.date)} · {f.team1 === name ? "em casa" : "fora"}

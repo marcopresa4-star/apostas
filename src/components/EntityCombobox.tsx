@@ -175,7 +175,7 @@ export default function EntityCombobox({
       />
 
       {open && (
-        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.04] shadow-xl">
+        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-white/[0.09] bg-[var(--surface)] shadow-xl">
           {!creating ? (
             <>
               <ul className="max-h-56 overflow-y-auto">

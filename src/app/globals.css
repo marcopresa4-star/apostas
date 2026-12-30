@@ -1978,3 +1978,6 @@ main p.max-w-4xl { text-align: center; }
 .league-chips > button { display: inline-flex; align-items: center; gap: 0.3rem; }
 /* Dark theme: keep the two sides of a game in two colours. */
 html[data-theme="dark"] main, html[data-theme="dark"] .peek-wrap { --away: #6f8cff; }
+
+/* Boxes that open over other text are always solid. */
+[role="tooltip"] { background-color: var(--surface); }

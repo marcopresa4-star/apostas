@@ -35,7 +35,7 @@ function FormChip({ game, team, below }: { game: FormGame; team: string; below: 
       </span>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute left-0 z-30 hidden w-max max-w-[18rem] rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-left shadow-xl group-focus-within:block group-hover:block ${
+        className={`pointer-events-none absolute left-0 z-30 hidden w-max max-w-[18rem] rounded-lg border border-white/[0.09] bg-[var(--surface)] px-3 py-2 text-left shadow-xl group-focus-within:block group-hover:block ${
           below ? "top-full mt-1.5" : "bottom-full mb-1.5"
         }`}
       >

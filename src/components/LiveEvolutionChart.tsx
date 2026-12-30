@@ -553,7 +553,7 @@ export default function LiveEvolutionChart({
             </svg>
             {hov && hovModel && (
               <div
-                className="pointer-events-none absolute z-10 min-w-40 max-w-60 rounded-lg border border-white/[0.09] bg-white/[0.03]/95 px-3 py-2 text-xs shadow-xl"
+                className="pointer-events-none absolute z-10 min-w-40 max-w-60 rounded-lg border border-white/[0.09] bg-[var(--surface)] px-3 py-2 text-xs shadow-xl"
                 style={{ left: `${Math.min(70, (x(plotMinute(hov)) / W) * 100)}%`, top: "4%" }}
               >
                 <p className="font-semibold text-neutral-100">
