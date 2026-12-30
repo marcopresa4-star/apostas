@@ -11,7 +11,7 @@ import { addLiveToFeedAction } from "@/app/(app)/feed/actions";
 import { FEED_MAX } from "@/lib/feed";
 import PinnedLiveStats from "./PinnedLiveStats";
 import PinnedMiniTable from "./PinnedMiniTable";
-import { Flash } from "./ui";
+import { Crest, Flash } from "./ui";
 import PinnedLineups from "./PinnedLineups";
 import { moveKey, sortByOrder, type Move } from "@/lib/widgetOrder";
 
@@ -248,34 +248,37 @@ function PinnedHead({ g, ht }: { g: SofaLiveEntry; ht?: [number, number] | null 
   const hg = live?.hg ?? g.homeGoals;
   const ag = live?.ag ?? g.awayGoals;
   return (
-    <>
-      <div className="mb-2 flex items-center">
+    <div className="lv-board">
+      <div className="lv-team">
+        <Crest name={g.home} size={46} />
+        <p>{g.home}</p>
+        <CardBits home reds={live?.reds} yellows={live?.yellows} />
+      </div>
+      <div className="lv-score">
         {phase === "halftime" ? (
-          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/25">Intervalo</span>
+          <span className="lv-when">Intervalo</span>
         ) : minute !== null ? (
-          <span className="flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-400 ring-1 ring-red-500/25">
-            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
-            {minute}&apos;
-          </span>
+          <span className="lv-when live">{minute}&apos;</span>
         ) : (
           <PeriodLabel g={g} />
         )}
+        <strong>
+          {hg ?? "?"}
+          <i>–</i>
+          {ag ?? "?"}
+        </strong>
+        {ht && (
+          <small>
+            intervalo {ht[0]}–{ht[1]}
+          </small>
+        )}
       </div>
-      <div className="mb-3 flex items-baseline gap-x-2">
-        <span className="flex min-w-0 flex-1 items-baseline gap-1 truncate text-sm text-neutral-200">
-          {g.home}
-          <CardBits home reds={live?.reds} yellows={live?.yellows} />
-        </span>
-        <span className="shrink-0 text-2xl font-bold tabular-nums text-emerald-400">
-          {hg ?? "?"}–{ag ?? "?"}
-        </span>
-        {ht && <span className="shrink-0 text-xs tabular-nums text-neutral-500">({ht[0]}–{ht[1]})</span>}
-        <span className="flex min-w-0 flex-1 items-baseline justify-end gap-1 truncate text-right text-sm text-neutral-200">
-          <CardBits home={false} reds={live?.reds} yellows={live?.yellows} />
-          {g.away}
-        </span>
+      <div className="lv-team">
+        <Crest name={g.away} size={46} />
+        <p>{g.away}</p>
+        <CardBits home={false} reds={live?.reds} yellows={live?.yellows} />
       </div>
-    </>
+    </div>
   );
 }
 // Card markers beside the team names in the pinned cards: which side is
@@ -309,6 +312,13 @@ function CardBits({
     </span>
   );
 }
+
+// Opens a closed panel of a card, closes an open one.
+const flip = (set: Set<number>, id: number): Set<number> => {
+  const next = new Set(set);
+  if (!next.delete(id)) next.add(id);
+  return next;
+};
 
 function loadSet(key: string): Set<string> {
   try {
@@ -812,7 +822,7 @@ export default function SofaLiveTable({
               const f = form[g.id];
               const href = `/estatisticas/live?${new URLSearchParams({ sofascore: `id:${g.id}` })}`;
               return (
-                <div key={g.id} className="min-w-0 glass-accent p-4">
+                <div key={g.id} className="lv-card min-w-0 glass-accent p-4">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <p className="truncate text-[11px] font-medium uppercase tracking-wide text-emerald-300/60">{leagueOf(g)}</p>
                     <span className="flex shrink-0 items-center gap-1">
@@ -848,60 +858,22 @@ export default function SofaLiveTable({
                     </span>
                   </div>
                   <PinnedHead g={g} ht={d?.ht} />
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-3">
-                      <Link href={href} className="text-xs font-medium text-emerald-400 hover:underline">
-                        Analisar no live →
-                      </Link>
-                      {feedAction(g, "shrink-0 text-xs font-medium")}
-                    </span>
-                    <span className="flex shrink-0 gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedLineups((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(g.id)) next.delete(g.id);
-                            else next.add(g.id);
-                            return next;
-                          })
-                        }
-                        title={expandedLineups.has(g.id) ? "Esconder onzes" : "Ver onzes no relvado"}
-                        className="shrink-0 text-xs font-medium text-sky-300 hover:underline"
-                      >
-                        {expandedLineups.has(g.id) ? "Esconder ▲" : "Onzes ▼"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedTable((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(g.id)) next.delete(g.id);
-                            else next.add(g.id);
-                            return next;
-                          })
-                        }
-                        title={expandedTable.has(g.id) ? "Esconder tabela" : "Ver tabela da liga"}
-                        className="shrink-0 text-xs font-medium text-amber-300 hover:underline"
-                      >
-                        {expandedTable.has(g.id) ? "Esconder ▲" : "Tabela ▼"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpanded((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(g.id)) next.delete(g.id);
-                            else next.add(g.id);
-                            return next;
-                          })
-                        }
-                        title={expanded.has(g.id) ? "Esconder estatísticas" : "Ver momentum e estatísticas"}
-                        className="shrink-0 text-xs font-medium text-sky-400 hover:underline"
-                      >
-                        {expanded.has(g.id) ? "Esconder ▲" : "Stats ▼"}
-                      </button>
-                    </span>
+                  <div className="lv-tabs">
+                    <button type="button" aria-pressed={expanded.has(g.id)} onClick={() => setExpanded((prev) => flip(prev, g.id))}>
+                      Estatísticas
+                    </button>
+                    <button type="button" aria-pressed={expandedLineups.has(g.id)} onClick={() => setExpandedLineups((prev) => flip(prev, g.id))}>
+                      Onzes
+                    </button>
+                    <button type="button" aria-pressed={expandedTable.has(g.id)} onClick={() => setExpandedTable((prev) => flip(prev, g.id))}>
+                      Tabela
+                    </button>
+                  </div>
+                  <div className="lv-links">
+                    <Link href={href} className="text-xs font-semibold text-emerald-400 hover:underline">
+                      Analisar no live →
+                    </Link>
+                    {feedAction(g, "shrink-0 text-xs font-medium")}
                   </div>
                   {expandedTable.has(g.id) && (
                     <PinnedMiniTable

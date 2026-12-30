@@ -116,12 +116,12 @@ export default function PinnedMiniTable({
   return (
     <div className="mt-2 border-t border-white/[0.07] pt-2">
       <div className="flex gap-2">
-        {card(homeName, hm, formHome, "text-sky-300")}
+        {card(homeName, hm, formHome, "lv-home")}
         <div className="flex shrink-0 flex-col items-center justify-center px-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
           <span>{hm && am ? Math.abs(hm.points - am.points) : "–"}</span>
           <span>pts</span>
         </div>
-        {card(awayName, am, formAway, "text-orange-300")}
+        {card(awayName, am, formAway, "lv-away")}
       </div>
       <div className="mt-2 max-h-72 overflow-auto rounded-lg bg-neutral-900">
         <table className="w-full text-[11px]">

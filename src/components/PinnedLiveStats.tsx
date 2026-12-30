@@ -49,25 +49,27 @@ const fmt = (v: number | null, pct?: boolean): string => {
   return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ",");
 };
 
+// Face to face: each side grows from the middle, the leader in full colour.
 function BarRow({ home, away, label, pct }: { home: number | null; away: number | null; label: string; pct?: boolean }) {
-  const tot = (home ?? 0) + (away ?? 0);
-  const hp = tot > 0 ? ((home ?? 0) / tot) * 100 : 50;
+  const h = home ?? 0;
+  const a = away ?? 0;
+  const top = pct ? 100 : Math.max(h, a, 1);
   return (
-    <div className="py-1">
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="w-10 shrink-0 text-left font-semibold tabular-nums text-sky-300">{fmt(home, pct)}</span>
-        <span className="min-w-0 flex-1 truncate text-center text-neutral-400">{label}</span>
-        <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-orange-300">{fmt(away, pct)}</span>
-      </div>
-      <div className="mt-0.5 flex h-1 gap-0.5 overflow-hidden rounded-full bg-neutral-800">
-        <div className="rounded-full bg-sky-500/80" style={{ width: `${home === null && away === null ? 0 : hp}%` }} />
-        <div className="flex-1 rounded-full bg-orange-500/80" style={{ width: `${home === null && away === null ? 0 : 100 - hp}%` }} />
-      </div>
+    <div className="lv-row">
+      <b className={h > a ? "lead home" : ""}>{fmt(home, pct)}</b>
+      <span>{label}</span>
+      <b className={a > h ? "lead away" : ""}>{fmt(away, pct)}</b>
+      <i className="home">
+        <u style={{ width: `${(h / top) * 100}%` }} />
+      </i>
+      <i className="away">
+        <u style={{ width: `${(a / top) * 100}%` }} />
+      </i>
     </div>
   );
 }
 
-// Attack momentum as bars (home up, away down) with goal/card markers and
+// Attack momentum as two areas (home up, away down) with goal/card markers and
 // per-layer toggles in the legend.
 function MomentumBars({
   points,
@@ -87,41 +89,43 @@ function MomentumBars({
   const [showGoals, setShowGoals] = useState(true);
   const [showCards, setShowCards] = useState(true);
   const [showShots, setShowShots] = useState(true);
-  const W = 640;
-  const H = 168;
+  const W = 420;
+  const H = 180;
   const PADX = 10;
   const mid = H / 2;
-  const shown = useMemo(() => points.filter((p) => (p.value >= 0 ? showHome : showAway) || p.value === 0), [points, showHome, showAway]);
   const maxMinute = Math.max(90, ...points.map((p) => p.minute));
   const maxAbs = Math.max(10, ...points.map((p) => Math.abs(p.value)));
   const x = (m: number): number => PADX + (Math.min(m, maxMinute) / maxMinute) * (W - PADX * 2);
-  const y = (v: number): number => mid - (v / maxAbs) * (mid - 14);
-  const bw = Math.max(1.5, ((W - PADX * 2) / Math.max(1, maxMinute)) * 0.62);
+  const y = (v: number): number => mid - (v / maxAbs) * (mid - 16);
   const goals = showGoals ? incidents.filter((i) => i.kind === "goal") : [];
   const cards = showCards ? incidents.filter((i) => i.kind === "yellow" || i.kind === "red") : [];
   // Shots without a goal marker: each is a dot on its side's strip, the dot
   // grows with the chance's xG (plain small dot where the shotmap has none).
   const shotDots = showShots ? shots.filter((s) => !s.goal) : [];
-  const toggle = (on: boolean) =>
-    `rounded-full border px-2 py-0.5 text-[11px] transition ${on ? "border-neutral-600 text-neutral-200" : "text-neutral-600 line-through"}`;
+  const toggle = (on: boolean) => `lv-chip${on ? "" : " off"}`;
   if (points.length === 0) return null;
+  const sorted = [...points].sort((a, b) => a.minute - b.minute);
+  const area = (side: 1 | -1) =>
+    `M${x(sorted[0].minute)},${mid} ` +
+    sorted.map((p) => `L${x(p.minute)},${y(side * p.value > 0 ? p.value : 0)}`).join(" ") +
+    ` L${x(sorted[sorted.length - 1].minute)},${mid} Z`;
   return (
-    <div>
-      <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="font-medium text-neutral-400">Momentum</span>
+    <section className="lv-box">
+      <h4>Momentum</h4>
+      <div className="lv-chips">
         <button type="button" onClick={() => setShowHome((v) => !v)} className={toggle(showHome)} title="Série da casa">
-          <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-500" />
+          <i className="dot home" />
           {home}
         </button>
         <button type="button" onClick={() => setShowAway((v) => !v)} className={toggle(showAway)} title="Série de fora">
-          <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-orange-500" />
+          <i className="dot away" />
           {away}
         </button>
         <button type="button" onClick={() => setShowGoals((v) => !v)} className={toggle(showGoals)} title="Marcadores de golo">
-          <Icon name="ball" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />Golos
+          <Icon name="ball" className="h-3.5 w-3.5" />Golos
         </button>
         <button type="button" onClick={() => setShowCards((v) => !v)} className={toggle(showCards)} title="Marcadores de cartão">
-          <span className="card-mark card-mark-yellow mr-1" aria-hidden />Cartões
+          <span className="card-mark card-mark-yellow" aria-hidden />Cartões
         </button>
         {shots.some((s) => !s.goal) && (
           <button type="button" onClick={() => setShowShots((v) => !v)} className={toggle(showShots)} title="Remates no minuto em que aconteceram">
@@ -129,50 +133,40 @@ function MomentumBars({
           </button>
         )}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Momentum de ${home} contra ${away}`}>
-        <line x1={PADX} x2={W - PADX} y1={mid} y2={mid} stroke="#3f3f46" strokeWidth="1" />
+      <svg viewBox={`0 0 ${W} ${H}`} className="lv-chart" role="img" aria-label={`Momentum de ${home} contra ${away}`}>
         {[15, 30, 45, 60, 75, 90]
           .filter((t) => t <= maxMinute)
           .map((t) => (
-            <text key={t} x={x(t)} y={H - 4} textAnchor="middle" fontSize="9" fill="#71717a">
-              {t === 45 ? "45'+1" : t}
-            </text>
+            <g key={t}>
+              <line className={t === 45 ? "half" : "grid"} x1={x(t)} x2={x(t)} y1="4" y2={H - 14} />
+              <text x={x(t)} y={H - 3} textAnchor="middle">
+                {t === 45 ? "INT" : `${t}'`}
+              </text>
+            </g>
           ))}
-        {shown.map((p, i) => {
-          const up = p.value >= 0;
-          const top = up ? y(p.value) : mid;
-          const h = Math.max(1, Math.abs(y(p.value) - mid));
-          return <rect key={i} x={x(p.minute) - bw / 2} y={top} width={bw} height={h} rx="1" fill={up ? "#38bdf8" : "#fb923c"} opacity="0.85" />;
-        })}
-        {shotDots.map((s, i) => {
-          const r = s.xg === null ? 1.8 : Math.min(4.2, 2 + s.xg * 5);
-          return (
-            <circle
-              key={`s${i}`}
-              cx={x(s.minute)}
-              cy={s.home ? 8 : H - 8}
-              r={r}
-              fill={s.home ? "#38bdf8" : "#fb923c"}
-              opacity="0.9"
-            >
-              <title>{`${s.minute}' — remate de ${s.home ? home : away}${s.xg !== null ? ` · xG ${s.xg.toFixed(2).replace(".", ",")}` : ""}`}</title>
-            </circle>
-          );
-        })}
+        {showHome ? <path className="area home" d={area(1)} /> : null}
+        {showAway ? <path className="area away" d={area(-1)} /> : null}
+        <line className="zero" x1={PADX} x2={W - PADX} y1={mid} y2={mid} />
+        {shotDots.map((s, i) => (
+          <circle key={`s${i}`} className={`shot ${s.home ? "home" : "away"}`} cx={x(s.minute)} cy={s.home ? 8 : H - 20} r={s.xg === null ? 2 : Math.min(4.5, 2.2 + s.xg * 5)}>
+            <title>{`${s.minute}' — remate de ${s.home ? home : away}${s.xg !== null ? ` · xG ${s.xg.toFixed(2).replace(".", ",")}` : ""}`}</title>
+          </circle>
+        ))}
         {goals.map((g, i) => (
           <g key={`g${i}`}>
             <title>{`${g.minute}' — ${g.text}`}</title>
-            <circle cx={x(g.minute)} cy={g.home ? 16 : H - 24} r="4.5" fill="var(--color-neutral-100)" stroke="#34d399" strokeWidth="2" />
+            <line className={`goal-pin ${g.home ? "home" : "away"}`} x1={x(g.minute)} x2={x(g.minute)} y1={mid} y2={g.home ? 18 : H - 30} />
+            <circle className={`goal-head ${g.home ? "home" : "away"}`} cx={x(g.minute)} cy={g.home ? 18 : H - 30} r="6" />
           </g>
         ))}
         {cards.map((c, i) => (
           <g key={`c${i}`}>
             <title>{`${c.minute}' — ${c.text}`}</title>
-            <rect x={x(c.minute) - 3} y={c.home ? 24 : H - 40} width="6" height="9" rx="1" fill={c.kind === "red" ? "#ef4444" : "#facc15"} />
+            <rect x={x(c.minute) - 3} y={c.home ? 30 : H - 48} width="6" height="9" rx="1.5" fill={c.kind === "red" ? "#ef4444" : "#facc15"} />
           </g>
         ))}
       </svg>
-    </div>
+    </section>
   );
 }
 
@@ -204,31 +198,23 @@ function PressureValues({ p, home, away, finished }: { p: PressureSummary; home:
   // fallback counts shots, so the same thresholds would always read "open".
   const reading = finished || !p.hasXg ? null : l15Reading(p.home.l15p, p.away.l15p, home, away);
   return (
-    <div className="mb-2 rounded-lg bg-neutral-900 px-3 py-2">
-      <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-3 gap-y-1 text-xs">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">{p.hasXg ? "xG · L15" : "L15 · remates"}</span>
-        <span className="text-right text-[10px] font-semibold uppercase tracking-wide text-sky-300/80">{home}</span>
-        <span className="text-right text-[10px] font-semibold uppercase tracking-wide text-orange-300/80">{away}</span>
+    <section className="lv-box">
+      <h4>{p.hasXg ? "Perigo (xG)" : "Perigo (remates)"}</h4>
+      <div className="lv-tiles">
         {rows.map((r) => (
-          <div key={r.label} className="contents">
-            <span className="font-medium text-neutral-500" title={r.title}>
-              {r.label}
-              {"source" in r && r.source && (
-                <span
-                  className={`ml-1 inline-block rounded px-1 py-px align-middle text-[9px] font-semibold uppercase tracking-wide ${
-                    r.source === "model" ? "bg-sky-500/10 text-sky-300/90" : "bg-neutral-800 text-neutral-400"
-                  }`}
-                >
-                  {r.source === "model" ? "modelo" : "ritmo"}
-                </span>
-              )}
+          <div key={r.label} title={r.title}>
+            <span>
+              {r.label === "xG" ? "Total" : r.label === "L15" ? "Últimos 15'" : "Próximos 15'"}
+              {"source" in r && r.source ? <em>{r.source === "model" ? "modelo" : "ritmo"}</em> : null}
             </span>
-            <span className="text-right font-semibold tabular-nums text-sky-300">{fmt(r.home)}</span>
-            <span className="text-right font-semibold tabular-nums text-orange-300">{fmt(r.away)}</span>
+            <p>
+              <b className="home">{fmt(r.home)}</b>
+              <b className="away">{fmt(r.away)}</b>
+            </p>
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[10px] leading-relaxed text-neutral-600">
+      <p className="lv-note">
         {p.hasXg
           ? `L15 = xG dos últimos 15' · remates ${p.home.shots15}–${p.away.shots15}.`
           : `Sem xG nesta competição: L15 conta os remates dos últimos 15' (${p.home.shots15}–${p.away.shots15}).`}{" "}
@@ -241,71 +227,28 @@ function PressureValues({ p, home, away, finished }: { p: PressureSummary; home:
               : "L15' = ritmo recente de xG"}
         {reading ? ` — ${reading}.` : finished ? "" : "."}
       </p>
-    </div>
-  );
-}
-
-// Score / possession / reds alongside the xG panel: the context that explains
-// why L15' reads the way it does. L15 stays pure shotmap; score and reds reach
-// L15' through modelNext15 (a separate input), not through this display line.
-function MatchContext({
-  score,
-  reds,
-  possession,
-}: {
-  score: { home: number | null; away: number | null };
-  reds: { home: number; away: number };
-  possession: StatVals;
-}) {
-  const hasScore = score.home !== null || score.away !== null;
-  const hasPossession = possession.home !== null || possession.away !== null;
-  const hasReds = reds.home > 0 || reds.away > 0;
-  if (!hasScore && !hasPossession && !hasReds) return null;
-  const pill = "rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300";
-  return (
-    <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-      {hasScore && (
-        <span className={pill} title="Resultado atual">
-          Resultado <b className="text-neutral-100">{score.home ?? "—"}–{score.away ?? "—"}</b>
-        </span>
-      )}
-      {hasPossession && (
-        <span className={pill} title="Posse de bola casa–fora">
-          Posse <b className="text-neutral-100">{fmt(possession.home, true)}–{fmt(possession.away, true)}</b>
-        </span>
-      )}
-      <span className={pill} title="Cartões vermelhos casa–fora">
-        <span className="card-mark card-mark-red mr-1" aria-hidden /><b className="text-neutral-100">{reds.home}–{reds.away}</b>
-      </span>
-    </div>
+    </section>
   );
 }
 
 function Lances({ incidents }: { incidents: GameIncident[] }) {
   const rows = incidents.filter((i) => i.kind === "goal" || i.kind === "yellow" || i.kind === "red").slice().reverse();
   if (rows.length === 0) return null;
-  const second = rows.filter((r) => r.minute > 45);
-  const first = rows.filter((r) => r.minute <= 45);
-  const row = (r: GameIncident, i: number) => (
-    <div key={`${r.minute}-${i}`} className={`flex items-center gap-2 px-3 py-1.5 text-xs ${r.kind === "goal" ? "bg-emerald-500/10" : ""}`}>
-      <span className="w-10 shrink-0 tabular-nums text-neutral-500">{r.minute}&apos;</span>
-      <span aria-hidden>{r.kind === "goal" ? <Icon name="ball" className="h-3.5 w-3.5" /> : <span className={`card-mark card-mark-${r.kind === "red" ? "red" : "yellow"}`} />}</span>
-      <span className="min-w-0 flex-1 truncate text-neutral-200">{r.text}</span>
-    </div>
-  );
   return (
-    <div className="mt-2 overflow-hidden rounded-lg bg-neutral-900">
-      <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Lances do jogo</p>
-      <div className="divide-y divide-white/[0.05]">
-        {second.map(row)}
-        {second.length > 0 && first.length > 0 && (
-          <p className="bg-white/[0.05] px-3 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
-            Intervalo
-          </p>
-        )}
-        {first.map(row)}
-      </div>
-    </div>
+    <section className="lv-box">
+      <h4>Lances do jogo</h4>
+      <ol className="lv-timeline">
+        {rows.map((r, i) => (
+          <li key={`${r.minute}-${i}`} className={`${r.home ? "home" : "away"} ${r.kind}`}>
+            <span>
+              {r.kind === "goal" ? <Icon name="ball" className="h-3.5 w-3.5" /> : <i className={`card-mark card-mark-${r.kind === "red" ? "red" : "yellow"}`} />}
+              {r.text}
+            </span>
+            <time>{r.minute}&apos;</time>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -445,11 +388,6 @@ export default function PinnedLiveStats({
 
   const val = (key: string): StatVals =>
     key === "__yellows" ? yellows : (stats[key] ?? { home: null, away: null });
-  const pair = (s: StatVals): string => `${s.home ?? 0}–${s.away ?? 0}`;
-  const shotStats = stats["Remates"] ?? { home: null, away: null };
-  const corners = stats["Cantos"] ?? { home: null, away: null };
-  const fouls = stats["Faltas"] ?? { home: null, away: null };
-  const possession = stats["Posse de bola"] ?? { home: null, away: null };
   const pressure = useMemo(() => {
     const model =
       prematch && minute !== null && score.home !== null && score.away !== null
@@ -467,39 +405,24 @@ export default function PinnedLiveStats({
   }, [shots, minute, prematch, score, reds, finished]);
 
   return (
-    <div className="mt-3 border-t border-white/[0.07] pt-2">
-      <MatchContext score={score} reds={reds} possession={possession} />
-      {pressure && <PressureValues p={pressure} home={homeName} away={awayName} finished={finished} />}
+    <div className="lv-stats">
       <MomentumBars points={momentum} incidents={incidents} shots={shots} home={homeName} away={awayName} />
-      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
-        <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Remates casa–fora">
-          <Icon name="target" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{pair(shotStats)}
-        </span>
-        <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Cantos casa–fora">
-          <Icon name="flag" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{pair(corners)}
-        </span>
-        <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Amarelos casa–fora">
-          <span className="card-mark card-mark-yellow mr-1" aria-hidden />{pair(yellows)}
-        </span>
-        <span className="rounded-full border border-white/[0.07] px-2 py-0.5 tabular-nums text-neutral-300" title="Faltas casa–fora">
-          <Icon name="ban" className="mr-1 inline-block h-3.5 w-3.5 align-[-0.15em]" />{pair(fouls)}
-        </span>
-      </div>
-      <Lances incidents={incidents} />
+      {pressure && <PressureValues p={pressure} home={homeName} away={awayName} finished={finished} />}
       {GROUPS.map((g) => {
         const rows = g.rows
           .map((r) => ({ ...r, v: val(r.key) }))
           .filter((r) => r.v.home !== null || r.v.away !== null);
         if (rows.length === 0) return null;
         return (
-          <div key={g.title} className="mt-2 rounded-lg bg-neutral-900 px-3 py-2">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">{g.title}</p>
+          <section key={g.title} className="lv-box">
+            <h4>{g.title}</h4>
             {rows.map((r) => (
               <BarRow key={r.key} home={r.v.home} away={r.v.away} label={r.label} pct={r.pct} />
             ))}
-          </div>
+          </section>
         );
       })}
+      <Lances incidents={incidents} />
     </div>
   );
 }

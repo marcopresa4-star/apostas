@@ -1,0 +1,97 @@
+/* The pinned match cards of "Ao vivo agora". */
+.lv-card { container-type: inline-size; --lv-home: var(--home, #1f7a56); --lv-away: var(--away, #3457d5); }
+.lv-home { color: var(--lv-home); }
+.lv-away { color: var(--lv-away); }
+
+/* Scoreboard */
+.lv-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; margin: 0.4rem 0 0.9rem; }
+.lv-team { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; }
+.lv-team p { font-weight: 700; font-size: 0.9rem; line-height: 1.2; color: var(--foreground); }
+.lv-score { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; font-size: 0.75rem; }
+.lv-score strong { display: flex; gap: 0.5rem; font-family: var(--font-sport), sans-serif; font-size: 3.2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.lv-score strong i { font-style: normal; color: var(--line-strong); }
+.lv-score small { color: var(--color-neutral-500); font-size: 0.68rem; }
+.lv-when { border-radius: 99px; background: var(--surface-3); padding: 0.1rem 0.7rem; font-weight: 700; }
+.lv-when.live { display: flex; align-items: center; gap: 0.35rem; background: #e5383b; color: #fff; }
+.lv-when.live::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 99px; background: #fff; animation: lv-blink 1.4s ease-in-out infinite; }
+@keyframes lv-blink { 50% { opacity: 0.25; } }
+
+/* Tabs and links */
+.lv-tabs { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 99px; background: var(--surface-3); }
+.lv-tabs button { flex: 1; border-radius: 99px; padding: 0.35rem 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--color-neutral-500); transition: background 0.2s, color 0.2s; }
+.lv-tabs button[aria-pressed="true"] { background: var(--surface); color: var(--foreground); box-shadow: 0 4px 12px -6px rgba(20, 26, 46, 0.45); }
+.lv-links { display: flex; justify-content: center; gap: 1.2rem; margin-top: 0.6rem; }
+
+/* Panels */
+.lv-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; margin-top: 0.9rem; }
+.lv-box { border: 1px solid var(--line); border-radius: 0.9rem; background: var(--surface); padding: 0.8rem 0.9rem; animation: rise 0.4s both; }
+.lv-box h4 { margin-bottom: 0.6rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-500); }
+@container (min-width: 46rem) {
+  .lv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .lv-stats > .lv-box:first-child { grid-column: 1 / -1; }
+}
+
+/* Momentum */
+.lv-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.5rem; }
+.lv-chip { display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 99px; background: var(--surface-3); padding: 0.15rem 0.6rem; font-size: 0.7rem; font-weight: 600; }
+.lv-chip.off { opacity: 0.4; text-decoration: line-through; }
+.lv-chip .dot { width: 0.5rem; height: 0.5rem; border-radius: 99px; }
+.dot.home { background: var(--lv-home); }
+.dot.away { background: var(--lv-away); }
+.lv-chart { display: block; width: 100%; max-width: 40rem; margin-inline: auto; }
+.lv-chart text { font-size: 11px; font-weight: 600; fill: var(--color-neutral-500); }
+.lv-chart .grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.lv-chart .half { stroke: var(--line-strong); }
+.lv-chart .zero { stroke: var(--line-strong); }
+.lv-chart .area { stroke-width: 1.5; stroke-linejoin: round; fill-opacity: 0.28; }
+.lv-chart .area.home { fill: var(--lv-home); stroke: var(--lv-home); }
+.lv-chart .area.away { fill: var(--lv-away); stroke: var(--lv-away); }
+.lv-chart .shot.home { fill: var(--lv-home); }
+.lv-chart .shot.away { fill: var(--lv-away); }
+.lv-chart .goal-pin { stroke-width: 1.5; }
+.lv-chart .goal-pin.home { stroke: var(--lv-home); }
+.lv-chart .goal-pin.away { stroke: var(--lv-away); }
+.lv-chart .goal-head { fill: var(--surface); stroke-width: 3; }
+.lv-chart .goal-head.home { stroke: var(--lv-home); }
+.lv-chart .goal-head.away { stroke: var(--lv-away); }
+
+/* Danger tiles */
+.lv-tiles { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.5rem; }
+.lv-tiles > div { border-radius: 0.7rem; background: var(--surface-2); padding: 0.45rem 0.6rem; text-align: center; }
+.lv-tiles span { display: block; font-size: 0.65rem; font-weight: 700; color: var(--color-neutral-500); }
+.lv-tiles em { display: block; font-style: normal; font-weight: 500; opacity: 0.7; }
+.lv-tiles p { display: flex; justify-content: space-between; gap: 0.4rem; font-family: var(--font-sport), sans-serif; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.lv-tiles b.home { color: var(--lv-home); }
+.lv-tiles b.away { color: var(--lv-away); }
+.lv-note { margin-top: 0.5rem; font-size: 0.65rem; line-height: 1.5; color: var(--color-neutral-500); }
+
+/* Face-to-face bars */
+.lv-row { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4px; padding: 0.35rem 0; }
+.lv-row > b, .lv-row > span { grid-row: 1; margin-bottom: 0.25rem; }
+.lv-row > b { grid-column: 1; justify-self: start; min-width: 2rem; border-radius: 99px; padding: 0 0.5rem; text-align: center; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.lv-row > b:nth-of-type(2) { grid-column: 2; justify-self: end; }
+.lv-row > b.lead { color: #fff; }
+.lv-row > b.lead.home { background: var(--lv-home); }
+.lv-row > b.lead.away { background: var(--lv-away); }
+.lv-row > span { grid-column: 1 / -1; justify-self: center; align-self: center; font-size: 0.75rem; color: var(--color-neutral-500); }
+.lv-row > i { display: flex; height: 0.45rem; overflow: hidden; border-radius: 99px; background: var(--surface-3); }
+.lv-row > i.home { justify-content: flex-end; }
+.lv-row u { border-radius: 99px; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); animation: lv-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.lv-row i.home u { background: var(--lv-home); }
+.lv-row i.away u { background: var(--lv-away); }
+@keyframes lv-grow { from { width: 0; } }
+
+/* Timeline of goals and cards */
+.lv-timeline { position: relative; display: flex; flex-direction: column; gap: 0.35rem; }
+.lv-timeline::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; translate: -50% 0; background: var(--line); }
+.lv-timeline li { display: grid; grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr); align-items: center; gap: 0.4rem; font-size: 0.78rem; }
+.lv-timeline time { position: relative; grid-column: 2; grid-row: 1; border-radius: 99px; background: var(--surface-3); text-align: center; font-size: 0.68rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lv-timeline span { display: flex; min-width: 0; align-items: center; gap: 0.35rem; grid-row: 1; border-radius: 0.6rem; padding: 0.25rem 0.55rem; background: var(--surface-2); }
+.lv-timeline li.home span { grid-column: 1; justify-self: end; flex-direction: row-reverse; }
+.lv-timeline li.away span { grid-column: 3; justify-self: start; }
+.lv-timeline li.goal span { font-weight: 700; }
+.lv-timeline li.home.goal span { background: color-mix(in srgb, var(--lv-home) 16%, var(--surface)); }
+.lv-timeline li.away.goal span { background: color-mix(in srgb, var(--lv-away) 16%, var(--surface)); }
+@media (prefers-reduced-motion: reduce) {
+  .lv-box, .lv-row u, .lv-when.live::before { animation: none; }
+}
