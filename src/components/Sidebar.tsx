@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { signOut } from "@/app/(app)/actions";
 import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 import { useHtmlAttr } from "@/components/ui";
 import { NAV_GROUPS } from "@/lib/nav";
-import { toggleNavMode, toggleTheme } from "@/lib/prefs";
+import { toggleTheme } from "@/lib/prefs";
 
 // Every link is a leaf (no sub-routes), so an exact match is enough and avoids
 // lighting "/estatisticas" on its sibling pages.
@@ -91,193 +91,114 @@ export default function Sidebar({
     };
   }, []);
 
-  const navRef = useRef<HTMLElement>(null);
-  const glide = useRef<HTMLSpanElement>(null);
-  // Written straight to the DOM: it follows layout (page, folded groups, rail),
-  // not React state. The observer covers every way the list can change height.
-  useEffect(() => {
-    const nav = navRef.current;
-    const pill = glide.current;
-    if (!nav || !pill) return;
-    const place = (): void => {
-      const link = nav.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!link || link.offsetHeight === 0) {
-        pill.style.opacity = "0";
-        return;
-      }
-      pill.style.opacity = "1";
-      pill.style.height = `${link.offsetHeight}px`;
-      pill.style.width = `${link.offsetWidth}px`;
-      pill.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`;
-      pill.style.setProperty("--accent", getComputedStyle(link).getPropertyValue("--accent"));
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(nav);
-    for (const child of nav.children) observer.observe(child);
-    return () => observer.disconnect();
-  }, [pathname, isAdmin, embed]);
-
   if (!isAdmin || embed) return null;
 
-  const initial = (userEmail ?? "?").charAt(0).toUpperCase();
   const light = theme === "light";
   const next = light ? { label: "Escuro", icon: "moon" as const } : { label: "Claro", icon: "sun" as const };
+  const current = NAV_GROUPS.find((g) => g.items.some((it) => isActive(pathname, it.href))) ?? NAV_GROUPS[0];
 
   return (
     <>
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.06] bg-[#0b1015]/95 px-4 backdrop-blur-xl lg:hidden">
-        <button
-          type="button"
-          aria-label="Abrir menu"
-          aria-expanded={drawer}
-          onClick={() => setDrawer(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05]"
-        >
-          <Icon name="menu" />
-        </button>
-        <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
-          <Logo className="h-8 w-8" />
-          <span className="title-glow">Touchline</span>
-        </Link>
-        <button
-          type="button"
-          aria-label="Pesquisar"
-          onClick={() => window.dispatchEvent(new Event("apostas:palette"))}
-          className="ml-auto mr-14 flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05]"
-        >
-          <Icon name="search" className="h-4 w-4" />
-        </button>
-      </header>
-
-      {drawer && (
-        <button
-          aria-label="Fechar menu"
-          className="fixed inset-0 z-40 cursor-default bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setDrawer(false)}
-        />
-      )}
-
-      <aside
-        className={`side fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.07] side-bg transition-[transform,width] duration-300 ease-out lg:translate-x-0 ${
-          drawer ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="rail-center flex h-16 shrink-0 items-center justify-between px-5">
-          <Link href="/" className="flex items-center gap-3">
-            <Logo className="h-10 w-10 shrink-0" />
-            <span className="rail-hide leading-none">
-              <span className="title-glow block font-display text-lg font-bold tracking-tight">Touchline</span>
-            </span>
+      <header className="club-head">
+        <div className="club-bar">
+          <button type="button" aria-label="Abrir menu" aria-expanded={drawer} onClick={() => setDrawer(true)} className="club-btn lg:hidden">
+            <Icon name="menu" className="h-4 w-4" />
+          </button>
+          <Link href="/" className="flex items-center gap-2">
+            <Logo className="h-8 w-8" />
+            <span className="club-name">Touchline</span>
           </Link>
-          <button
-            type="button"
-            aria-label="Fechar menu"
-            onClick={() => setDrawer(false)}
-            className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 lg:hidden"
-          >
-            <Icon name="x" className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="px-3 pb-2">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("apostas:palette"))}
-            title="Pesquisar (Ctrl/⌘ K)"
-            className="rail-center flex w-full items-center gap-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-left text-[13px] text-neutral-400 hover:border-white/20 hover:text-white"
-          >
-            <Icon name="search" className="h-4 w-4 shrink-0" />
-            <span className="rail-hide flex-1">Pesquisar…</span>
-            <kbd className="rail-hide rounded-md border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-neutral-400">⌘K</kbd>
-          </button>
-        </div>
-
-        <nav ref={navRef} className="hover-scrollbar relative min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4 pt-1">
-          <span ref={glide} aria-hidden className="nav-glide" />
-          {NAV_GROUPS.map((g) => {
-            // The group holding the current page never hides it.
-            const folded = closed.includes(g.title) && !g.items.some((it) => isActive(pathname, it.href));
-            return (
-              <div key={g.title} className="nav-group" data-closed={folded} style={{ "--accent": g.accent } as React.CSSProperties}>
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(g.title)}
-                  aria-expanded={!folded}
-                  className="rail-hide mb-1 flex w-full items-center justify-between rounded-md px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-200"
-                >
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden className="nav-dot" />
-                    {g.title}
-                  </span>
-                  <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform ${folded ? "-rotate-90" : ""}`} />
-                </button>
-                <span aria-hidden className="rail-only mx-3 mb-1.5 block h-px bg-white/10" />
-                <ul className="space-y-0.5">
-                  {g.items.map((it) => {
-                    const active = isActive(pathname, it.href);
-                    return (
-                      <li key={it.href}>
-                        <Link
-                          href={it.href}
-                          title={it.label}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => setDrawer(false)}
-                          className="nav-link rail-center"
-                        >
-                          <span aria-hidden className="nav-icon">
-                            <Icon name={it.icon} className="h-[18px] w-[18px]" />
-                            {it.live && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500" />}
-                          </span>
-                          <span className="rail-hide">{it.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+          <nav aria-label="Áreas" className="club-nav hidden lg:flex">
+            {NAV_GROUPS.map((g) => (
+              <div key={g.title} className="club-item">
+                <Link href={g.items[0].href} data-active={g === current} onClick={(e) => e.currentTarget.blur()}>
+                  {g.title}
+                </Link>
+                <div className="club-menu">
+                  {g.items.map((it) => (
+                    <Link
+                      key={it.href}
+                      href={it.href}
+                      aria-current={isActive(pathname, it.href) ? "page" : undefined}
+                      onClick={(e) => e.currentTarget.blur()}
+                    >
+                      <Icon name={it.icon} className="h-4 w-4 shrink-0" />
+                      {it.label}
+                    </Link>
+                  ))}
+                </div>
               </div>
-            );
-          })}
-        </nav>
-
-        <div className="shrink-0 space-y-2 border-t border-white/[0.07] p-3">
-          <div className="rail-col flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={`Mudar para tema ${next.label.toLowerCase()}`}
-              className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] text-xs text-neutral-300 hover:border-white/20 hover:text-white"
-            >
+            ))}
+          </nav>
+          {/* mr-14 leaves room for the assistant button. */}
+          <div className="ml-auto mr-14 flex items-center gap-2">
+            <button type="button" onClick={() => window.dispatchEvent(new Event("apostas:palette"))} title="Pesquisar (Ctrl/⌘ K)" className="club-btn">
+              <Icon name="search" className="h-4 w-4" />
+              <span className="hidden xl:inline">Pesquisar</span>
+            </button>
+            <button type="button" onClick={toggleTheme} title={`Mudar para tema ${next.label.toLowerCase()}`} className="club-btn hidden sm:inline-flex">
               <Icon name={next.icon} className="h-4 w-4" />
-              <span className="rail-hide">{next.label}</span>
             </button>
-            <button
-              type="button"
-              onClick={toggleNavMode}
-              title="Recolher / expandir o menu"
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-neutral-300 hover:border-white/20 hover:text-white lg:flex"
-            >
-              <Icon name="panel" className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="glass-sm rail-center flex items-center gap-3 p-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-semibold text-white">
-              {initial}
-            </span>
-            <p className="rail-hide min-w-0 flex-1 truncate text-xs text-neutral-300" title={userEmail ?? ""}>
-              {userEmail ?? "Sem sessão"}
-            </p>
-            <form action={signOut} className="rail-hide">
-              <button
-                type="submit"
-                title="Sair"
-                className="rounded-lg p-1.5 text-neutral-400 hover:bg-red-950/50 hover:text-red-300"
-              >
+            <form action={signOut} className="hidden lg:block">
+              <button type="submit" title={`Sair (${userEmail ?? "sem sessão"})`} className="club-btn">
                 <Icon name="logout" className="h-4 w-4" />
               </button>
             </form>
           </div>
+        </div>
+      </header>
+
+      {drawer && <button aria-label="Fechar menu" className="fixed inset-0 z-40 cursor-default bg-black/60 lg:hidden" onClick={() => setDrawer(false)} />}
+
+      <aside className={`side side-bg fixed inset-y-0 left-0 z-50 flex flex-col transition-transform duration-200 lg:hidden ${drawer ? "translate-x-0" : "invisible -translate-x-full"}`}>
+        <div className="flex h-14 shrink-0 items-center justify-between px-4">
+          <span className="font-display text-lg font-bold">Menu</span>
+          <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)} className="rounded-lg p-2 text-neutral-400">
+            <Icon name="x" className="h-4 w-4" />
+          </button>
+        </div>
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          {NAV_GROUPS.map((g) => {
+            // The group holding the current page never hides it.
+            const folded = closed.includes(g.title) && g !== current;
+            return (
+              <div key={g.title} className="mb-2">
+                <button type="button" onClick={() => toggleGroup(g.title)} aria-expanded={!folded} className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold uppercase text-neutral-500">
+                  {g.title}
+                  <Icon name="chevron" className={`h-4 w-4 ${folded ? "-rotate-90" : ""}`} />
+                </button>
+                {!folded && (
+                  <ul>
+                    {g.items.map((it) => (
+                      <li key={it.href}>
+                        <Link
+                          href={it.href}
+                          aria-current={isActive(pathname, it.href) ? "page" : undefined}
+                          onClick={() => setDrawer(false)}
+                          className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm aria-[current=page]:bg-white/10 aria-[current=page]:font-semibold"
+                        >
+                          <Icon name={it.icon} className="h-4 w-4 shrink-0" />
+                          {it.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="flex gap-2 border-t border-white/10 p-3">
+          <button type="button" onClick={toggleTheme} className="btn-soft flex flex-1 items-center justify-center gap-2 py-2 text-sm">
+            <Icon name={next.icon} className="h-4 w-4" />
+            {next.label}
+          </button>
+          <form action={signOut} className="flex-1">
+            <button type="submit" className="btn-soft flex w-full items-center justify-center gap-2 py-2 text-sm">
+              <Icon name="logout" className="h-4 w-4" />
+              Sair
+            </button>
+          </form>
         </div>
       </aside>
     </>

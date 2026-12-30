@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon, { type IconName } from "@/components/Icon";
 import { NAV_GROUPS } from "@/lib/nav";
-import { toggleNavMode, toggleTheme } from "@/lib/prefs";
+import { toggleTheme } from "@/lib/prefs";
 
 interface Entry {
   label: string;
@@ -20,7 +20,6 @@ const ENTRIES: Entry[] = [
     g.items.map<Entry>((it) => ({ label: it.label, hint: g.title, icon: it.icon, run: (go) => go(it.href) })),
   ),
   { label: "Mudar tema (escuro / claro)", hint: "Ação", icon: "sun", run: () => toggleTheme() },
-  { label: "Recolher / expandir o menu", hint: "Ação", icon: "panel", run: () => toggleNavMode() },
 ];
 
 // Ctrl/⌘+K: jump to any page or run an action in two keystrokes.

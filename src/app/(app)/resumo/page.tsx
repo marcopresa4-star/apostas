@@ -77,7 +77,7 @@ export default async function ResumoPage() {
       <div className="glass mt-4 p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold">A seguir</h2>
-          <Badge kind="warn">★ {nFavs}</Badge>
+          <Badge kind="warn">{nFavs} favoritos</Badge>
         </div>
         {nFavs === 0 ? (
           <p className="text-sm text-neutral-500">Ainda não estás a seguir nenhum jogo. Adiciona-os em “Ao vivo agora”.</p>

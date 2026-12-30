@@ -10,8 +10,8 @@ export default function LoginPage() {
   const [state, formAction, pending] = useActionState(signIn, initialState);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="glass-strong w-full max-w-sm p-8">
+    <div className="login-page flex min-h-screen items-center justify-center px-4">
+      <div className="login-card w-full max-w-sm p-8">
         <Logo className="mx-auto mb-7 h-24 w-24" />
         <h1 className="mb-1 text-center font-display text-3xl font-extrabold tracking-tight text-neutral-100">
           <span className="title-glow">Touchline</span>

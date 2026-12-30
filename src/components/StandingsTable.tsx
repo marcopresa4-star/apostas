@@ -64,7 +64,31 @@ export default function StandingsTable({
   lines: StandingsLine[];
   highlight?: { home: string; away: string };
 }) {
+  const best = (score: (l: StandingsLine) => number) =>
+    lines.reduce<StandingsLine | null>((top, l) => (top === null || score(l) > score(top) ? l : top), null);
+  const maxPoints = Math.max(1, ...lines.map((l) => l.standing.points));
+  const leader = lines[0];
+  const attack = best((l) => l.rating.attack);
+  const defence = best((l) => -l.rating.defense);
+  const strongest = best((l) => l.rating.goalDiff);
+  const kpis = [
+    leader && { label: "Líder", team: leader.standing.team, text: `${leader.standing.points} pontos` },
+    attack && { label: "Melhor ataque", team: attack.standing.team, text: `${num(attack.rating.attack)} × a média` },
+    defence && { label: "Melhor defesa", team: defence.standing.team, text: `${num(defence.rating.defense)} × a média` },
+    strongest && { label: "Mais forte", team: strongest.standing.team, text: `${strongest.rating.goalDiff > 0 ? "+" : ""}${num(strongest.rating.goalDiff)} golos por jogo` },
+  ].filter((k) => !!k);
+
   return (
+    <>
+    <div className="kpi-row">
+      {kpis.map((k) => (
+        <div key={k.label} className="kpi">
+          <small>{k.label}</small>
+          <b>{k.team}</b>
+          <span>{k.text}</span>
+        </div>
+      ))}
+    </div>
     <div className="overflow-x-auto glass">
       <table className="w-full min-w-[52rem] text-sm">
         <thead>
@@ -133,7 +157,12 @@ export default function StandingsTable({
                 {s.gf}:{s.ga}
               </td>
               <td className="px-2 py-2 text-right text-neutral-300">{s.gd > 0 ? `+${s.gd}` : s.gd}</td>
-              <td className="px-2 py-2 text-right font-bold text-neutral-100">{s.points}</td>
+              <td className="px-2 py-2 text-right text-base font-extrabold text-neutral-100">
+                {s.points}
+                <span className="points-bar" aria-hidden>
+                  <i style={{ width: `${(s.points / maxPoints) * 100}%` }} />
+                </span>
+              </td>
               <td className="px-2 py-2">
                 <div className="flex gap-1">
                   {s.form.map((game) => (
@@ -158,5 +187,6 @@ export default function StandingsTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }

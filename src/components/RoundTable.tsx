@@ -33,107 +33,86 @@ export default function RoundTable({
   matches?: PlayedMatch[];
 }) {
   return (
-    <div className="overflow-x-auto glass">
-      <table className="w-full min-w-[46rem] text-sm">
-        <thead>
-          <tr className="border-b border-white/[0.07] text-left text-[11px] uppercase tracking-wide text-neutral-500">
-            <th className="px-3 py-2 font-semibold">Jogo</th>
-            <th className="px-3 py-2 font-semibold">Casa · Empate · Fora</th>
-            <th className="px-3 py-2 text-right font-semibold">Golos</th>
-            <th className="px-3 py-2 text-right font-semibold">+2,5</th>
-            <th className="px-3 py-2 text-right font-semibold">Ambas</th>
-            <th className="px-3 py-2 font-semibold">Aposta sugerida</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-white/[0.05]">
-          {rows.map(({ fixture: f, status, prediction: p, pick, fragile }, i) => (
-            <tr key={`${f.date}-${f.team1}-${f.team2}-${i}`} className="align-top">
-              <td className="px-3 py-2.5">
-                <p className="text-[11px] text-neutral-500">
-                  {dayMonth(f.date)}
-                  {f.time ? ` · ${f.time}` : ""}
-                </p>
-                <Link
-                  href={`/estatisticas?${new URLSearchParams({ liga, casa: f.team1, fora: f.team2, ...(fonte === "sofa" ? { fonte: "sofa" } : {}) })}`}
-                  className="mt-1 flex flex-col gap-1.5 font-medium text-neutral-100 hover:text-emerald-300"
-                  title="Abrir a comparação destas equipas"
-                >
-                  {[f.team1, f.team2].map((team) => (
-                    <span key={team} className="flex items-center gap-2">
-                      <Crest name={team} size={22} />
-                      {team}
-                    </span>
-                  ))}
-                </Link>
-              </td>
+    <div className="match-grid">
+      {rows.map(({ fixture: f, status, prediction: p, pick, fragile }, i) => (
+        <article key={`${f.date}-${f.team1}-${f.team2}-${i}`} className="glass p-4">
+          <p className="text-xs font-semibold text-neutral-500">
+            {dayMonth(f.date)}
+            {f.time ? ` · ${f.time}` : ""}
+          </p>
+          <Link
+            href={`/estatisticas?${new URLSearchParams({ liga, casa: f.team1, fora: f.team2, ...(fonte === "sofa" ? { fonte: "sofa" } : {}) })}`}
+            className="match-teams-link text-neutral-100 hover:text-emerald-300"
+            title="Abrir a comparação destas equipas"
+          >
+            {[f.team1, f.team2].map((team, side) => (
+              <span key={team}>
+                <Crest name={team} size={30} />
+                {team}
+                {status === "played" && f.ft && <b>{f.ft[side]}</b>}
+              </span>
+            ))}
+          </Link>
 
-              {status === "played" && f.ft && (
-                <td colSpan={5} className="px-3 py-2.5 text-neutral-400">
-                  Jogado: <span className="font-semibold text-neutral-200">{f.ft[0]}–{f.ft[1]}</span>
-                </td>
-              )}
-              {status === "missing" && (
-                <td colSpan={5} className="px-3 py-2.5 text-xs text-emerald-400">
-                  Já foi jogado, mas o resultado ainda não está nos dados.
-                </td>
-              )}
+          {status === "played" && <p className="text-xs text-neutral-500">Terminado</p>}
+          {status === "missing" && (
+            <p className="text-xs text-emerald-400">Já foi jogado, mas o resultado ainda não está nos dados.</p>
+          )}
 
-              {status === "upcoming" && p && (
-                <>
-                  <td className="px-3 py-2.5">
-                    <div className="odds-split">
-                      {(
-                        [
-                          ["1", p.fullTime.home],
-                          ["X", p.fullTime.draw],
-                          ["2", p.fullTime.away],
-                        ] as const
-                      ).map(([label, value]) => (
-                        <span key={label} data-top={value === Math.max(p.fullTime.home, p.fullTime.draw, p.fullTime.away)}>
-                          <small>{label}</small>
-                          <b>{pct(value)}</b>
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2.5 text-right text-xs text-neutral-300">
-                    {dot(p.lambdaHome)} – {dot(p.lambdaAway)}
-                  </td>
-                  <td className="px-3 py-2.5 text-right text-xs text-neutral-300">{pct(p.over["2.5"])}</td>
-                  <td className="px-3 py-2.5 text-right text-xs text-neutral-300">{pct(p.bothScore)}</td>
-                  <td className="px-3 py-2.5">
-                    {pick ? (
-                      <div className="pick-box">
-                        <p className="text-xs font-medium text-neutral-100">
-                          {pick.label}
-                          {fragile && (
-                            <span
-                              title="Uma das equipas tem poucos jogos nos dados: o modelo ainda não ganha à média da liga"
-                              className="ml-1.5 rounded bg-emerald-950 px-1 text-[10px] font-semibold text-emerald-300"
-                            >
-                              frágil
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[11px] text-neutral-500">
-                          {pct(pick.p)} · <span className="text-emerald-400">compensa a partir de {formatOdd(pick.minOdd)}</span>
-                        </p>
-                        {matches && p && (
-                          <p className="mt-0.5 max-w-64 text-[10px] leading-snug text-neutral-600">
-                            Porquê: {pickWhy(pick, { matches, home: f.team1, away: f.team2, prediction: p })}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-neutral-600">—</span>
+          {status === "upcoming" && p && (
+            <>
+              <div className="tri-bar" aria-hidden>
+                <i className="bg-emerald-500" style={{ flexGrow: p.fullTime.home }} />
+                <i className="bg-neutral-600" style={{ flexGrow: p.fullTime.draw }} />
+                <i className="bg-sky-500" style={{ flexGrow: p.fullTime.away }} />
+              </div>
+              <div className="odds-split !grid-cols-3">
+                {(
+                  [
+                    ["1", p.fullTime.home],
+                    ["X", p.fullTime.draw],
+                    ["2", p.fullTime.away],
+                  ] as const
+                ).map(([label, value]) => (
+                  <span key={label} data-top={value === Math.max(p.fullTime.home, p.fullTime.draw, p.fullTime.away)}>
+                    <small>{label}</small>
+                    <b>{pct(value)}</b>
+                  </span>
+                ))}
+              </div>
+              <div className="chip-row">
+                <span>Golos <b>{dot(p.lambdaHome)} – {dot(p.lambdaAway)}</b></span>
+                <span>+2,5 <b>{pct(p.over["2.5"])}</b></span>
+                <span>Ambas <b>{pct(p.bothScore)}</b></span>
+              </div>
+              {pick && (
+                <div className="pick-box mt-auto">
+                  <p className="text-sm font-semibold text-neutral-100">
+                    {pick.label}
+                    {fragile && (
+                      <span
+                        title="Uma das equipas tem poucos jogos nos dados: o modelo ainda não ganha à média da liga"
+                        className="ml-1.5 rounded bg-emerald-950 px-1 text-[10px] font-semibold text-emerald-300"
+                      >
+                        frágil
+                      </span>
                     )}
-                  </td>
-                </>
+                  </p>
+                  <p className="text-xs text-neutral-500">
+                    {pct(pick.p)} · <span className="text-emerald-400">compensa a partir de {formatOdd(pick.minOdd)}</span>
+                  </p>
+                  {matches && (
+                    <details className="text-xs text-neutral-500">
+                      <summary className="cursor-pointer">Porquê</summary>
+                      {pickWhy(pick, { matches, home: f.team1, away: f.team2, prediction: p })}
+                    </details>
+                  )}
+                </div>
               )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </>
+          )}
+        </article>
+      ))}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import CardsLoading from "@/components/Skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -107,11 +108,13 @@ export default async function JogosDiaPage({
       <Suspense
         key={`${day}|${pais}|${ligaSel}|${equipa}|${refresh ? "r" : ""}|${diretos ? "d" : ""}|${detalhada ? "D" : "c"}`}
         fallback={
-          <p className="rounded-xl border border-dashed border-white/[0.07] px-4 py-10 text-center text-sm text-neutral-500">
-            {detalhada
-              ? "A calcular a detalhada… (históricos + odds por jogo: demora minutos à primeira, depois é cache)"
-              : "A calcular a matriz… (carrega os históricos das ligas: demora minutos à primeira, depois é cache)"}
-          </p>
+          <CardsLoading
+            text={
+              detalhada
+                ? "A calcular a detalhada… (históricos + odds por jogo: demora minutos à primeira, depois é cache)"
+                : "A calcular a matriz… (carrega os históricos das ligas: demora minutos à primeira, depois é cache)"
+            }
+          />
         }
       >
         {detalhada ? (

@@ -236,7 +236,7 @@ export default function PlaneamentoClient({
           const data = scanState.data;
           const c0 = t.criteria[0];
           return (
-            <section key={t.id} className="glass p-4">
+            <section key={t.id} className="glass plan-col p-4">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-100">
                   {t.name}{" "}

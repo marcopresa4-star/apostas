@@ -149,9 +149,8 @@ async function ValueResults({
   const supabase = await createClient();
   const tune = userId ? await loadAutoTune(supabase, userId).catch(() => null) : null;
 
-  let fixturesTotal = 0;
-  let oddsTotal = 0;
-  let truncated = false;
+  // Counters the parallel league sweeps add to (one object, never reassigned).
+  const tally = { fixturesTotal: 0, oddsTotal: 0, truncated: false };
   let picks: ValuePick[] = [];
 
   // Repeat views reuse the verdict for 10 minutes (pre-match odds move slowly
@@ -164,15 +163,18 @@ async function ValueResults({
       ? (cached as { picks: ValuePick[]; fixturesTotal: number; oddsTotal: number; truncated: boolean })
       : null;
   if (hit && Array.isArray(hit.picks)) {
-    ({ picks, fixturesTotal, oddsTotal, truncated } = hit);
+    picks = hit.picks;
+    tally.fixturesTotal = hit.fixturesTotal;
+    tally.oddsTotal = hit.oddsTotal;
+    tally.truncated = hit.truncated;
   } else {
     // Leagues go 4 at a time (each loads seasons, fixtures and results).
     await pool(ligas, 4, sweepLeague);
-    if (userId) await cacheSet(supabase, userId, cacheKey, { picks, fixturesTotal, oddsTotal, truncated }).catch(() => {});
+    if (userId) await cacheSet(supabase, userId, cacheKey, { picks, ...tally }).catch(() => {});
   }
 
   async function sweepLeague(code: string): Promise<void> {
-    if (!userId || truncated) return;
+    if (!userId || tally.truncated) return;
     const league = LEAGUES.find((l) => l.code === code) ?? null;
     // Mapped leagues read from SofaScore; the rest (none, currently) from files.
     const sofa = await loadSofaLeague(supabase, userId, code, { history: false, shots: false }).catch(() => null);
@@ -183,7 +185,7 @@ async function ValueResults({
     const upcoming = data.fixtures
       .filter((f) => !f.ft && inWindow(f.date))
       .sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
-    fixturesTotal += upcoming.length;
+    tally.fixturesTotal += upcoming.length;
     // Model numbers first (pure CPU), then the odds reads 8 at a time.
     const jobs = upcoming.flatMap((f) => {
       const eventId = fixtureEventId(f);
@@ -195,12 +197,12 @@ async function ValueResults({
       return [{ f, eventId, prediction, games }];
     });
     await pool(jobs, ODD_CONCURRENCY, async ({ f, eventId, prediction, games }) => {
-      if (truncated) return;
-      if (oddsTotal >= MAX_EVENTS) {
-        truncated = true;
+      if (tally.truncated) return;
+      if (tally.oddsTotal >= MAX_EVENTS) {
+        tally.truncated = true;
         return;
       }
-      oddsTotal++;
+      tally.oddsTotal++;
       const parsed = await eventOdds(supabase, userId, eventId, HOUR_MS).catch(() => null);
       if (!parsed) return;
       const byKey: Record<string, number> = {};
@@ -278,12 +280,12 @@ async function ValueResults({
 
       {picks.length === 0 ? (
         <Empty icon={<Icon name="gem" className="h-7 w-7" />} title="Sem valor com estes filtros" action={{ label: "Ver jogos por dia", href: "/estatisticas/jogos-dia" }}>
-          {fixturesTotal} jogos no período, {oddsTotal} com odds reais. Alarga as datas, baixa o edge ou inclui mais ligas.
+          {tally.fixturesTotal} jogos no período, {tally.oddsTotal} com odds reais. Alarga as datas, baixa o edge ou inclui mais ligas.
         </Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="value-list">
           {picks.map((p) => (
-            <div key={`${p.league}|${p.home}|${p.away}|${p.market}`} className="glass p-4">
+            <div key={`${p.league}|${p.home}|${p.away}|${p.market}`} className="glass slip p-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex shrink-0 -space-x-2">
                   <Crest name={p.home} size={34} />
@@ -305,7 +307,7 @@ async function ValueResults({
                   <Icon name="gem" className="h-3 w-3" />+{Math.round(p.edge * 100)}% valor
                 </Badge>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-gradient-to-r from-emerald-500/15 to-transparent px-4 py-3 ring-1 ring-emerald-500/40">
+              <div className="slip-bet">
                 <div className="min-w-0 flex-1">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">Aposta</span>
                   <p className="font-display text-lg font-bold text-white">{p.market}</p>
@@ -343,7 +345,7 @@ async function ValueResults({
         </div>
       )}
       <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">
-        {fixturesTotal} jogos no período, {oddsTotal} com odds reais{truncated ? ` (limite de ${MAX_EVENTS} leituras por análise)` : ""}.
+        {tally.fixturesTotal} jogos no período, {tally.oddsTotal} com odds reais{tally.truncated ? ` (limite de ${MAX_EVENTS} leituras por análise)` : ""}.
         Edge = probabilidade do modelo × odd − 1. Sem a odd real não há veredicto.
       </p>
     </div>

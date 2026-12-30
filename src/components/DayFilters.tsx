@@ -61,7 +61,7 @@ export default function DayFilters({
           title="Só jogos a decorrer"
           className={`px-3 py-1.5 text-sm transition ${diretos === "1" ? "bg-red-600 font-medium text-white" : "bg-neutral-900 text-neutral-400 hover:text-neutral-200"}`}
         >
-          ● Em direto
+          Em direto
         </button>
       </span>
       <span className="flex overflow-hidden rounded-lg border border-white/[0.09]">
@@ -85,7 +85,7 @@ export default function DayFilters({
           title="Linhas com médias, forma e odds 1X2"
           className={`px-3 py-1.5 text-sm transition ${vista === "detalhada" ? "bg-emerald-600 font-medium text-white" : "bg-neutral-900 text-neutral-400 hover:text-neutral-200"}`}
         >
-          ☰ Detalhada
+          Detalhada
         </button>
       </span>
       <select

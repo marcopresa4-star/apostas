@@ -2,29 +2,30 @@
 
 import { useState, type ReactNode } from "react";
 
-// Two tabs inside the match report: team sheet vs forecast. The sections
-// arrive pre-rendered from the server; this only switches visibility.
-export default function ReportTabs({ ficha, previsao }: { ficha: ReactNode; previsao: ReactNode }) {
-  const [aba, setAba] = useState<"ficha" | "previsao">("ficha");
-  const tab = (id: "ficha" | "previsao", label: string) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setAba(id)}
-      className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-        aba === id ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40" : "text-neutral-400 hover:text-neutral-200"
-      }`}
-    >
-      {label}
-    </button>
-  );
+const TABS = [
+  { id: "painel", label: "Painel" },
+  { id: "ficha", label: "Ficha de jogo" },
+  { id: "previsao", label: "Previsão" },
+] as const;
+
+// Tabs inside the match report. The sections arrive pre-rendered from the
+// server; this only switches which one is mounted.
+export default function ReportTabs({ painel, ficha, previsao }: { painel: ReactNode; ficha: ReactNode; previsao: ReactNode }) {
+  const [aba, setAba] = useState<(typeof TABS)[number]["id"]>("painel");
+  const at = TABS.findIndex((t) => t.id === aba);
   return (
-    <div className="mt-6">
-      <div className="mb-4 flex gap-2">
-        {tab("ficha", "Ficha de jogo")}
-        {tab("previsao", "Previsão")}
+    <div>
+      <div className="seg">
+        <span aria-hidden className="seg-pill" style={{ transform: `translateX(${at * 100}%)` }} />
+        {TABS.map((t) => (
+          <button key={t.id} type="button" aria-pressed={aba === t.id} onClick={() => setAba(t.id)}>
+            {t.label}
+          </button>
+        ))}
       </div>
-      {aba === "ficha" ? <div className="space-y-4">{ficha}</div> : <div className="space-y-4">{previsao}</div>}
+      <div key={aba} className="seg-panel">
+        {aba === "painel" ? painel : <div className="space-y-4">{aba === "ficha" ? ficha : previsao}</div>}
+      </div>
     </div>
   );
 }

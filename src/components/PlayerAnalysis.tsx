@@ -284,7 +284,8 @@ export default function PlayerAnalysis({
         </div>
       )}
 
-      <div className={CARD_GLASS}>
+      <div className={`${CARD_GLASS} player-card`}>
+        <PlayerPhoto key={info.id} id={info.id} />
         <p className="text-[11px] uppercase tracking-wide text-neutral-500">
           {info.teamName || "Equipa desconhecida"}
           {info.country ? ` · ${info.country}` : ""}
@@ -849,5 +850,26 @@ function FragmentRow({
         <td className="py-1.5 tabular-nums text-neutral-400">{fair === null ? "—" : odd(rate)}</td>
       </tr>
     </>
+  );
+}
+
+// SofaScore's portrait; a player without one simply has no picture.
+function PlayerPhoto({ id }: { id: number }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://api.sofascore.app/api/v1/player/${id}/image`}
+      alt=""
+      width={112}
+      height={112}
+      referrerPolicy="no-referrer"
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0) setFailed(true);
+      }}
+      onError={() => setFailed(true)}
+      className="player-photo"
+    />
   );
 }

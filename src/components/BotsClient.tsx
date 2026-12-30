@@ -350,7 +350,7 @@ export default function BotsClient({
             <p className="text-xs text-neutral-500">Clica em “Novo bot” para criar o teu primeiro bot.</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="bot-grid">
             {ordered.map((b) => {
               const st = statOf(b.id);
               const done = st.hits + st.reds;
@@ -358,11 +358,11 @@ export default function BotsClient({
               const pass = passing[b.id];
               const rows = diag[b.id] ?? [];
               return (
-                <div key={b.id} className="card-row rounded-xl px-4 py-3">
+                <div key={b.id} data-on={b.enabled} className="card-row px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-neutral-100">
-                        {b.enabled ? "● " : "○ "}
+                        {!b.enabled && <span className="mr-1.5 text-[10px] font-semibold uppercase text-neutral-500">Desligado</span>}
                         {b.name}
                         {b.silent && <span className="ml-2 text-[11px] font-normal text-neutral-500">silencioso</span>}
                       </p>

@@ -1,3 +1,4 @@
+import { Crest, CountUp } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -129,16 +130,21 @@ async function EquipaBody({ liga, equipa, userId }: { liga: string; equipa: stri
 
   return (
     <div className="space-y-4">
-      <div className="glass p-4 shadow-sm">
-        <p className="text-[11px] uppercase tracking-wide text-neutral-500">{league.label}</p>
-        <h2 className="text-lg font-semibold text-neutral-100">{team}</h2>
-        <p className="mt-1 text-sm text-neutral-300">
-          Época: <span className="font-medium text-neutral-100">{tg.length}J</span> ·{" "}
-          <span className="font-medium text-emerald-300">{wins}V</span> ·{" "}
-          <span className="font-medium text-neutral-200">{draws}E</span> ·{" "}
-          <span className="font-medium text-red-300">{losses}D</span> ·{" "}
-          <span className="font-medium text-neutral-100">Over 2,5 {over}%</span>
-        </p>
+      <div className="hero hero-solo" style={{ "--h1": 150, "--h2": 225 } as React.CSSProperties}>
+        <div className="flex items-center gap-4">
+          <Crest name={team} size={64} />
+          <div>
+            <p className="hero-league">{league.label}</p>
+            <h2>{team}</h2>
+          </div>
+        </div>
+        <div className="hero-odds">
+          <span><b><CountUp value={tg.length} /></b><small>Jogos</small></span>
+          <span className="hero-home"><b><CountUp value={wins} /></b><small>Vitórias</small></span>
+          <span><b><CountUp value={draws} /></b><small>Empates</small></span>
+          <span><b><CountUp value={losses} /></b><small>Derrotas</small></span>
+          <span className="hero-away"><b><CountUp value={over} suffix="%" /></b><small>+2,5</small></span>
+        </div>
       </div>
 
       <VenueGoalsCard

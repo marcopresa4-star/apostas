@@ -1,3 +1,4 @@
+import CardsLoading from "@/components/Skeletons";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { LEAGUES, hasFixtures, isInternational, loadLeague } from "@/lib/footballData";
@@ -73,11 +74,7 @@ export default async function JornadaPage({
       )}
 
       <Suspense
-        fallback={
-          <p className="rounded-xl border border-dashed border-white/[0.07] px-4 py-10 text-center text-sm text-neutral-500">
-            A carregar os jogos… (seleções e primeiras cargas demoram; depois é cache)
-          </p>
-        }
+        fallback={<CardsLoading text="A carregar os jogos… (seleções e primeiras cargas demoram; depois é cache)" />}
       >
         <JornadaBody
           liga={liga}

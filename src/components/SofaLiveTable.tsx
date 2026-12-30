@@ -734,7 +734,7 @@ export default function SofaLiveTable({
               : "border border-white/[0.09] bg-white/[0.04] text-neutral-400 hover:text-neutral-200"
           }`}
         >
-          ★ Favoritas{favLeagues.size > 0 ? ` (${favLeagues.size})` : ""}
+          Favoritas{favLeagues.size > 0 ? ` (${favLeagues.size})` : ""}
         </button>
         <button
           type="button"
@@ -742,7 +742,7 @@ export default function SofaLiveTable({
           title={compact ? "Ver com estatísticas" : "Ver só resultado"}
           className="rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 py-1.5 text-sm text-neutral-400 transition hover:text-neutral-200"
         >
-          {compact ? "▦ Compacta" : "☰ Detalhada"}
+          {compact ? "Compacta" : "Detalhada"}
         </button>
         <button
           type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, createContext, useContext } from "react";
 
 // Live view of a data-* attribute on <html> (theme, nav mode).
 export function useHtmlAttr(name: string): string | null {
@@ -140,26 +140,43 @@ export function Sparkline({ values, width = 84, height = 26 }: { values: number[
 // Round club badge: the real crest when the SofaScore team id is known (falls
 // back by itself if the image fails), otherwise initials on a colour derived
 // from the name.
-export function Crest({ name, size = 28, teamId }: { name: string; size?: number; teamId?: number }) {
-  const [failed, setFailed] = useState(false);
-  if (teamId && !failed) {
+// Team name -> SofaScore id, from what the app already knows (mapped and
+// previously searched teams). Keys are normalised with crestKey.
+export const crestKey = (name: string): string =>
+  name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+const CrestIds = createContext<Record<string, number>>({});
+export function CrestIdsProvider({ ids, children }: { ids: Record<string, number>; children: React.ReactNode }) {
+  return <CrestIds.Provider value={ids}>{children}</CrestIds.Provider>;
+}
+
+export function Crest({ name, size = 28, teamId: given }: { name: string; size?: number; teamId?: number }) {
+  const known = useContext(CrestIds)[crestKey(name)];
+  const teamId = given ?? known;
+  const [failed, setFailed] = useState<string | null>(null);
+  // An id the app already has goes straight to the image; any other name is
+  // looked up once by /api/crest. No match leaves the initials.
+  const src = teamId
+    ? `https://api.sofascore.app/api/v1/team/${teamId}/image`
+    : `/api/crest?name=${encodeURIComponent(name)}`;
+  if (failed !== src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={`https://api.sofascore.app/api/v1/team/${teamId}/image`}
+        src={src}
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth === 0) setFailed(src);
+        }}
         alt=""
         width={size}
         height={size}
         loading="lazy"
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => setFailed(src)}
         className="shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
         style={{ width: size, height: size }}
       />
     );
   }
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   const words = name.replace(/[^\p{L}\s]/gu, "").split(/\s+/).filter(Boolean);
   const initials = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();
   return (
@@ -171,7 +188,7 @@ export function Crest({ name, size = 28, teamId }: { name: string; size?: number
         height: size,
         fontSize: size * 0.38,
         color: "#fff",
-        background: `hsl(${h} 24% 30%)`,
+        background: "#2a3242",
       }}
     >
       {initials}

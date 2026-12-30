@@ -18,7 +18,7 @@ export default function EstatisticasTabs() {
   const pathname = usePathname();
 
   return (
-    <nav className="tabs-bar top-14 lg:top-2">
+    <nav className="tabs-bar top-0">
       {TABS.map((tab) => {
         const active = pathname === tab.href;
         return (

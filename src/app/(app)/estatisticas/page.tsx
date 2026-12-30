@@ -107,16 +107,22 @@ export default async function EstatisticasPage({
   const useSofa = mapped && user !== null;
   const useSofaIntl = international && intlMaps && user !== null;
 
+  // A game was asked for: the report goes first, the pickers fold.
+  const showing = league !== null && casa !== "" && fora !== "" && casa !== fora;
+
   return (
     <div data-wide>
       <h1 className="hero-title mb-3"><Icon name="calc" className="mr-2 inline-block h-8 w-8 -translate-y-0.5 text-emerald-300" /> <span className="title-glow">Estatísticas</span><span className="hero-underline" /></h1>
+      {!showing && (
       <p className="mb-4 text-sm text-neutral-500">
         Escolhe duas equipas da mesma liga e vê como têm jogado e a probabilidade de cada resultado se se
         enfrentassem.
       </p>
+      )}
 
       <EstatisticasTabs />
 
+      <Foldable when={showing} label="Colar outro link do SofaScore">
       <form
         method="get"
         action="/estatisticas"
@@ -136,6 +142,7 @@ export default async function EstatisticasPage({
           Analisar
         </button>
       </form>
+      </Foldable>
 
       {linkNotes.length > 0 && (
         <div className="mb-3 rounded-xl border border-sky-800/50 bg-sky-950/20 px-4 py-2.5 text-xs leading-relaxed text-neutral-300">
@@ -191,6 +198,17 @@ export default async function EstatisticasPage({
         />
       </Suspense>
     </div>
+  );
+}
+
+// Folds its children under a one-line summary when asked to.
+function Foldable({ when, label, children }: { when: boolean; label: string; children: React.ReactNode }) {
+  if (!when) return <>{children}</>;
+  return (
+    <details className="mb-3">
+      <summary className="cursor-pointer text-sm font-medium text-neutral-400">{label}</summary>
+      <div className="mt-2">{children}</div>
+    </details>
   );
 }
 
@@ -617,6 +635,7 @@ async function CompararBody({
         </p>
       )}
 
+      <Foldable when={ready} label="Mudar jogo ou ajustes">
       <MatchupForm
         leagues={LEAGUES}
         liga={league?.code ?? ""}
@@ -635,6 +654,7 @@ async function CompararBody({
         international={international}
         neutral={neutral}
       />
+      </Foldable>
 
       {league && data === null && (useSofa || useSofaIntl) && (
         <p className="mt-4 rounded-lg bg-red-950 px-4 py-3 text-sm text-red-300">

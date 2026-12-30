@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { Crest, ProbBar } from "./ui";
+import { CountUp, Crest, ProbBar } from "./ui";
+import MatchHero from "./MatchHero";
+import MatchDashboard from "./MatchDashboard";
 import OddChecker, { type OddMarket } from "./OddChecker";
 import CalibrationLogger from "./CalibrationLogger";
 import MultipleBuilder from "./MultipleBuilder";
@@ -65,7 +67,7 @@ import {
   type TeamGame,
 } from "@/lib/footballModel";
 
-const CARD = "glass p-4";
+const CARD = "dash-card";
 
 function pct(p: number): string {
   return p < 0.1 ? `${(p * 100).toFixed(1).replace(".", ",")}%` : `${Math.round(p * 100)}%`;
@@ -1037,7 +1039,7 @@ function SuggestedBet({
   };
 
   return (
-    <div className="rounded-xl border border-emerald-700/50 bg-emerald-950/20 p-4">
+    <div className="dash-card dash-pick">
       <h3 className="mb-2 text-sm font-semibold text-emerald-300">Aposta sugerida</h3>
 
       {few ? (
@@ -1614,6 +1616,72 @@ export default function MatchupReport({
 
   const elo = eloCurves([...history, ...matches], home, away);
 
+  const sideStats = (name: string, c: TeamCountsSummary | null | undefined) => ({
+    name,
+    games: gamesOf(matches, name).slice(0, 10),
+    corners: c && c.games > 0 ? c.cornersFor / c.games : null,
+  });
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const upcoming = fixtures
+    .filter((f) => !f.ft && f.date >= todayKey)
+    .sort((x, y) => `${x.date}${x.time ?? ""}`.localeCompare(`${y.date}${y.time ?? ""}`))
+    .slice(0, 8)
+    .map((f) => ({
+      href: `/estatisticas?${new URLSearchParams({ liga: leagueCode, casa: f.team1, fora: f.team2, data_jogo: f.date })}`,
+      when: `${dayMonth(f.date)}${f.time ? ` · ${f.time}` : ""}`,
+      home: f.team1,
+      away: f.team2,
+      current: f.team1 === home && f.team2 === away,
+    }));
+  const main = picks[0];
+  const realOdd = main ? realByKey?.[main.key] : undefined;
+  const painel = (
+    <>
+      <MatchDashboard
+        home={sideStats(home, counts?.home)}
+        away={sideStats(away, counts?.away)}
+        upcoming={upcoming}
+        markets={[
+          { label: "+2,5 golos", value: prediction.over["2.5"] },
+          { label: "Ambas marcam", value: prediction.bothScore },
+          { label: "1X", value: prediction.fullTime.home + prediction.fullTime.draw },
+        ]}
+        pick={
+          <div className="dash-card dash-pick">
+            <p className="pick-kicker">Aposta sugerida</p>
+            {main ? (
+              <>
+                <p className="pick-name">{main.label}</p>
+                <p className="pick-chance"><CountUp value={main.p * 100} suffix="%" /><small>de chance</small></p>
+                <span className="pick-meter" aria-hidden><i style={{ width: `${main.p * 100}%` }} /></span>
+                <p className="dash-line"><span>Odd justa</span><b>{formatOdd(main.fairOdd)}</b></p>
+                <p className="dash-line"><span>Compensa a partir de</span><b>{formatOdd(main.minOdd)}</b></p>
+                {realOdd !== undefined && (
+                  <p className="dash-line"><span>Na casa</span><b>{formatOdd(realOdd)}</b></p>
+                )}
+                {fragile && <p className="pick-note">Poucos jogos nos dados: vê como palpite.</p>}
+                <p className="pick-note">Porquê e outras opções: separador Previsão.</p>
+              </>
+            ) : (
+              <p className="pick-note">
+                {few ? "Há poucos jogos destas equipas para sugerir uma aposta." : "Sem aposta clara neste jogo."}
+              </p>
+            )}
+          </div>
+        }
+      />
+      {picks.length > 0 && (
+        <CalibrationLogger
+          league={leagueCode}
+          home={home}
+          away={away}
+          gameDate={gameDate}
+          picks={picks.map((p) => ({ key: p.key, group: p.group, label: p.label, p: p.p, base: p.base, fair: p.fairOdd }))}
+        />
+      )}
+    </>
+  );
+
   const previsao = (
     <>
       <div className={CARD}>
@@ -1676,16 +1744,6 @@ export default function MatchupReport({
       )}
 
       <SuggestedBet picks={picks} few={few} fragileGames={fragile ? minGames : null} avg={avg} realByKey={realByKey} realOpenByKey={realOpenByKey} whyCtx={{ matches, home, away, prediction }} tuneNote={tuneNote} />
-      {picks.length > 0 && (
-        <CalibrationLogger
-          league={leagueCode}
-          home={home}
-          away={away}
-          gameDate={gameDate}
-          picks={picks.map((p) => ({ key: p.key, group: p.group, label: p.label, p: p.p, base: p.base, fair: p.fairOdd }))}
-        />
-      )}
-
       {priced.length > 0 && <ValueHunt items={priced} />}
 
       {playersSection}
@@ -1718,8 +1776,10 @@ export default function MatchupReport({
 
       <RecentForm home={home} away={away} matches={matches} />
 
-      <FormCurve home={home} away={away} homeCurve={homeCurve} awayCurve={awayCurve} />
-      <EloChart home={home} away={away} homeCurve={elo.home} awayCurve={elo.away} />
+      <div className="report-pair">
+        <FormCurve home={home} away={away} homeCurve={homeCurve} awayCurve={awayCurve} />
+        <EloChart home={home} away={away} homeCurve={elo.home} awayCurve={elo.away} />
+      </div>
 
       <div className={CARD}>
         <h3 className="mb-2 text-sm font-semibold text-neutral-300">Confrontos diretos</h3>
@@ -1764,6 +1824,7 @@ export default function MatchupReport({
         )}
       </div>
 
+      <div className="report-pair">
       {timing && (timing.home || timing.away) && (
         <GoalTimingCard home={home} away={away} timing={timing} />
       )}
@@ -1778,6 +1839,7 @@ export default function MatchupReport({
         homeGames={gamesOf(matches, home)}
         awayGames={gamesOf(matches, away)}
       />
+      </div>
 
       <ComboCard
         home={home}
@@ -1859,29 +1921,15 @@ export default function MatchupReport({
 
   return (
     <div className="tabular-nums" data-wide>
-      <div className="match-head glass-strong">
-        <p className="match-league">{leagueLabel}</p>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-            <Crest name={home} size={56} />
-            <p className="max-w-full truncate font-display text-base font-bold text-neutral-100 sm:text-xl">{home}</p>
-          </div>
-          <span className="match-vs">VS</span>
-          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-            <Crest name={away} size={56} />
-            <p className="max-w-full truncate font-display text-base font-bold text-neutral-100 sm:text-xl">{away}</p>
-          </div>
-        </div>
-        <ProbBar
-          className="mx-auto mt-4 max-w-2xl"
-          slices={[
-            { label: "Casa", value: prediction.fullTime.home, color: "bg-emerald-500", text: "text-emerald-300" },
-            { label: "Empate", value: prediction.fullTime.draw, color: "bg-neutral-500", text: "text-neutral-300" },
-            { label: "Fora", value: prediction.fullTime.away, color: "bg-sky-500", text: "text-sky-300" },
-          ]}
-        />
-      </div>
-      <ReportTabs ficha={ficha} previsao={previsao} />
+      <MatchHero
+        league={leagueLabel}
+        home={home}
+        away={away}
+        chances={prediction.fullTime}
+        homeForm={gamesOf(matches, home).slice(0, 5).map((g) => g.result)}
+        awayForm={gamesOf(matches, away).slice(0, 5).map((g) => g.result)}
+      />
+      <ReportTabs painel={painel} ficha={ficha} previsao={previsao} />
     </div>
   );
 }

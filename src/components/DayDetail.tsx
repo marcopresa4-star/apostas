@@ -460,7 +460,7 @@ export default async function DayDetail({
       ) : (
         shown.map((lg) => (
           <div key={lg.code} className="overflow-x-auto glass">
-            <p className="border-b border-white/[0.07] bg-white/[0.05] px-4 py-2 text-sm font-semibold text-neutral-200">
+            <p className="league-head">
               {lg.label} · {lg.rows.length} {lg.rows.length === 1 ? "jogo" : "jogos"}
             </p>
             <table className="w-full min-w-[64rem] text-sm">

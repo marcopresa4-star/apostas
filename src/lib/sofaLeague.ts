@@ -524,7 +524,7 @@ const PT_MONTHS = [
 // The links cannot be trusted by name here (their stored spelling is the
 // user's, not the standings'), so search is authoritative; an alignment
 // sanity check keeps an obvious mismatch out.
-async function searchTeamId(
+export async function searchTeamId(
   supabase: SupabaseClient,
   userId: string,
   name: string

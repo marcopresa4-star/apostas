@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 import {
   SUGESTOES,
@@ -214,7 +215,7 @@ export default function Assistente() {
         aria-expanded={aberto}
         className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-emerald-700 text-lg text-white shadow-lg shadow-black/25 transition hover:bg-emerald-600"
       >
-        {aberto ? "✕" : "◔"}
+        <Icon name={aberto ? "x" : "sparkle"} className="h-4 w-4" />
       </button>
       {aberto && (
         <div className="mt-2 flex max-h-[75vh] w-[min(92vw,25rem)] flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0e141a]/95 shadow-2xl shadow-black/50 backdrop-blur-xl">

@@ -349,8 +349,8 @@ export default async function DayMatrix({
         </p>
       ) : (
         shown.map((l) => (
-          <div key={l.code} className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0a0f18]/60 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.7)] backdrop-blur-sm">
-            <p className="border-b border-white/[0.06] bg-white/[0.04] px-4 py-2 text-sm font-semibold text-neutral-200">
+          <div key={l.code} className="overflow-x-auto glass">
+            <p className="league-head">
               {l.label} · {l.rows.length} {l.rows.length === 1 ? "jogo" : "jogos"}
             </p>
             <table className="w-full min-w-[52rem] text-sm">
@@ -389,7 +389,7 @@ export default async function DayMatrix({
                       const p = r.cells[c.key] ?? 0;
                       return (
                         <td key={c.key} className="px-2 py-2 text-center">
-                          <p className={`font-semibold tabular-nums ${band(p)}`}>{pct1(p)}</p>
+                          <p className={`pct-pill font-semibold tabular-nums ${band(p)}`}>{pct1(p)}</p>
                           <p className="text-[10px] tabular-nums text-neutral-600">{fair2(p)}</p>
                         </td>
                       );
