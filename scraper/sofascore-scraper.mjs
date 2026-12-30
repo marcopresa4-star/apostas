@@ -218,9 +218,9 @@ let lastRestartAt = null;
 let lastBrowserError = null;
 
 // Real installed Chrome passes Cloudflare more reliably than the bundled
-// stealth Chromium (which started failing verification in Dec 2026). Prefer
-// it when present; SOFASCORE_BROWSER=cloak forces CloakBrowser again and
-// SOFASCORE_CHROME_PATH points at a specific Chrome binary.
+// stealth Chromium or headless Chrome. Prefer it when present; it runs with a
+// visible window (minimize and leave open). SOFASCORE_BROWSER=cloak forces
+// CloakBrowser again and SOFASCORE_CHROME_PATH points at a specific Chrome binary.
 function systemChromePath() {
   if ((process.env.SOFASCORE_BROWSER ?? "").toLowerCase() === "cloak") return null;
   const candidates = [
@@ -245,7 +245,10 @@ async function launch() {
     const { chromium } = await import("playwright-core");
     ctx = await chromium.launchPersistentContext("./.cloak-profile", {
       executablePath: chromePath,
-      headless: process.env.SOFASCORE_HEADLESS !== "0",
+      // Headless Chrome gets challenged by Cloudflare; the visible window
+      // passes on its own (minimize it and leave it open). SOFASCORE_HEADLESS=1
+      // opts into headless for debugging.
+      headless: process.env.SOFASCORE_HEADLESS === "1",
       ignoreDefaultArgs: ["--enable-automation"],
       args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"],
     });
