@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 import { useHtmlAttr } from "@/components/ui";
 import { NAV_GROUPS } from "@/lib/nav";
-import { toggleTheme } from "@/lib/prefs";
+import { toggleClub, toggleTheme } from "@/lib/prefs";
 
 // Every link is a leaf (no sub-routes), so an exact match is enough and avoids
 // lighting "/estatisticas" on its sibling pages.
@@ -135,6 +135,9 @@ export default function Sidebar({
             <button type="button" onClick={() => window.dispatchEvent(new Event("apostas:palette"))} title="Pesquisar (Ctrl/⌘ K)" className="club-btn">
               <Icon name="search" className="h-4 w-4" />
               <span className="hidden xl:inline">Pesquisar</span>
+            </button>
+            <button type="button" onClick={toggleClub} title="Tema clube inglês" className="club-btn hidden sm:inline-flex">
+              Clube
             </button>
             <button type="button" onClick={toggleTheme} title={`Mudar para tema ${next.label.toLowerCase()}`} className="club-btn hidden sm:inline-flex">
               <Icon name={next.icon} className="h-4 w-4" />

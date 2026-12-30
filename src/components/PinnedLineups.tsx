@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formationLines } from "@/lib/formation";
 
 interface LineupPlayer {
   name: string;
@@ -27,32 +28,8 @@ function Pitch({
   color: string;
 }) {
   const starters = side.players.filter((p) => !p.sub).slice(0, 11);
-  const parts = side.formation
-    .split("-")
-    .map((n) => Number.parseInt(n, 10))
-    .filter((n) => Number.isFinite(n) && n > 0 && n <= 10);
-  // Lines from the goal out: goalkeeper, then formation lines reversed
-  // (attack on top).
-  const lines: LineupPlayer[][] = [];
-  const pool = [...starters];
-  const keeper = pool.shift();
-  if (keeper) lines.push([keeper]);
-  if (parts.length > 0) {
-    const reversed = [...parts].reverse();
-    for (let li = 0; li < reversed.length; li++) {
-      // Last line takes leftovers (data sometimes lists 10 or 12).
-      const want = li === reversed.length - 1 ? pool.length : Math.min(reversed[li], pool.length);
-      const take = pool.splice(0, Math.max(want, 0));
-      if (take.length > 0) lines.push(take);
-    }
-    if (pool.length > 0) lines[lines.length - 1].push(...pool);
-  } else {
-    while (pool.length > 0) {
-      const last = lines[lines.length - 1];
-      if (last && last.length < 5) last.push(pool.shift()!);
-      else lines.push([pool.shift()!]);
-    }
-  }
+  // Lines from the goal out: goalkeeper at the bottom, attack on top.
+  const lines = formationLines(starters, side.formation);
   const W = 300;
   const H = 340;
   const yFor = (li: number): number => {
@@ -66,12 +43,12 @@ function Pitch({
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg" role="img" aria-label={`Onze de ${team}`}>
         <defs>
-          <linearGradient id={`pp-${team}`} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`pp-${team.replace(/\W+/g, "-")}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#166534" />
             <stop offset="100%" stopColor="#14532d" />
           </linearGradient>
         </defs>
-        <rect x="0" y="0" width={W} height={H} fill={`url(#pp-${team})`} />
+        <rect x="0" y="0" width={W} height={H} fill={`url(#pp-${team.replace(/\W+/g, "-")})`} />
         <g stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.5" fill="none">
           <rect x="8" y="8" width={W - 16} height={H - 16} />
           <line x1="8" y1={H / 2} x2={W - 8} y2={H / 2} />

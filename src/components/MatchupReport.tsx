@@ -1920,7 +1920,7 @@ export default function MatchupReport({
   );
 
   return (
-    <div className="tabular-nums" data-wide>
+    <div className="programme tabular-nums" data-wide>
       <MatchHero
         league={leagueLabel}
         home={home}

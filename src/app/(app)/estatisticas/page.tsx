@@ -42,6 +42,7 @@ import { daysBetween, encodeExtra, parseExtras, restFor, type LastGame } from "@
 import MatchupForm, { type AdjustValues } from "@/components/MatchupForm";
 import MatchupReport from "@/components/MatchupReport";
 import MatchPlayersLoader from "@/components/MatchPlayersLoader";
+import MatchPitchLoader from "@/components/MatchPitchLoader";
 import EstatisticasTabs from "@/components/EstatisticasTabs";
 import { first, todayISO as todayOf } from "@/lib/searchParams";
 import { ADJUST_KEYS, adjustFromParams } from "@/lib/adjustments";
@@ -710,12 +711,16 @@ async function CompararBody({
                   </div>
                 }
               >
-                <MatchPlayersLoader
-                  userId={userId}
-                  eventId={matchEventId}
-                  homeName={casa}
-                  awayName={fora}
-                />
+                <>
+                  {/* 5 · the two elevens on a pitch */}
+                  <MatchPitchLoader eventId={matchEventId} homeName={casa} awayName={fora} />
+                  <MatchPlayersLoader
+                    userId={userId}
+                    eventId={matchEventId}
+                    homeName={casa}
+                    awayName={fora}
+                  />
+                </>
               </Suspense>
             ) : undefined
           }

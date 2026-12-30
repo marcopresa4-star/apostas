@@ -1,0 +1,105 @@
+/* Design experiments on trial. Delete a numbered block to drop that idea. */
+
+/* ── 1 · TV scoreboard ── */
+.scorebug { display: flex; width: max-content; max-width: 100%; align-items: stretch; margin: 0 auto 0.9rem; overflow: hidden; border-radius: 0.35rem; font-family: var(--font-sport), sans-serif; font-weight: 800; font-size: 1.15rem; box-shadow: 0 8px 22px -10px #000; }
+.scorebug > * { display: flex; align-items: center; padding: 0.25rem 0.7rem; }
+.scorebug > i { width: 0.55rem; padding: 0; }
+.scorebug .bug-home { background: var(--c1, hsl(var(--h1) 75% 50%)); }
+.scorebug .bug-away { background: var(--c2, hsl(var(--h2) 75% 55%)); }
+.scorebug > b { background: #fff; color: #10151f; letter-spacing: 0.08em; }
+.scorebug > span { background: #2b0a45; color: #fff; }
+.scorebug > em { background: #10151f; color: #aab1c6; font-style: normal; font-size: 0.85rem; }
+
+/* ── 2 · Magazine cover (match of the day) ── */
+.feature .feature-teams { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.feature .feature-teams > span { flex-direction: row; gap: 0.7rem; text-align: left; }
+.feature .feature-teams b { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1.8rem, 3.1vw, 2.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.01em; text-transform: uppercase; }
+.feature .feature-teams > span + span b { -webkit-text-stroke: 1.5px #fff; color: transparent; }
+
+/* ── 3 · Match programme ── */
+.programme .dash-card { border-radius: 0.3rem; border-top: 4px solid #10151f; }
+.programme .dash-title { font-family: var(--font-sport), sans-serif; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--line-strong); padding-bottom: 0.4rem; }
+.programme { counter-reset: page; }
+.programme .dash-title::after { counter-increment: page; content: "p. " counter(page); float: right; font-family: Georgia, serif; font-size: 0.7rem; font-style: italic; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--color-neutral-500); }
+.programme .hero.hero { border-radius: 0.3rem; border-bottom: 6px double #fff; }
+
+/* ── 4 · Match tickets (today's list) ── */
+.day-list > button { position: relative; margin-bottom: 0.45rem; padding: 0 0.7rem 0 0; border: 1px solid var(--line-strong); border-radius: 0.6rem; overflow: hidden; background: var(--surface); }
+.day-list > button > time { display: flex; width: 3.8rem; align-self: stretch; align-items: center; justify-content: center; border-right: 2px dashed var(--line-strong); background: var(--surface-3); font-family: var(--font-sport), sans-serif; font-size: 1.1rem; }
+.day-list > button > .day-teams { padding-block: 0.45rem; }
+.day-list > button::before, .day-list > button::after { content: ""; position: absolute; left: 3.35rem; width: 0.8rem; height: 0.8rem; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface); }
+.day-list > button::before { top: -0.45rem; }
+.day-list > button::after { bottom: -0.45rem; }
+
+/* ── 5 · Pitch with both elevens ── */
+.match-pitch { container-type: inline-size; }
+.match-pitch:hover { transform: none; }
+.pitch-switch { display: flex; gap: 0.3rem; margin-bottom: 0.6rem; padding: 0.25rem; border-radius: 99px; background: var(--surface-3); font-size: 0.85rem; }
+.pitch-switch button { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.35rem 0.6rem; border-radius: 99px; transition: background 0.25s, box-shadow 0.25s; }
+.pitch-switch button:nth-child(2) { flex: 0 0 auto; padding-inline: 1.1rem; font-weight: 700; }
+.pitch-switch button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 4px 12px -6px rgba(20, 26, 46, 0.5); }
+.pitch-switch b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pitch-switch em { font-style: normal; font-size: 0.72rem; color: var(--color-neutral-500); }
+.match-pitch .turf { position: relative; aspect-ratio: 16 / 9; margin-top: 0; padding: 0; border: 2px solid var(--line-strong); border-radius: 0.5rem; background: var(--surface-2); }
+.match-pitch .turf > span { position: absolute; border: 2px solid var(--line-strong); }
+.match-pitch .halfway { top: 0; bottom: 0; left: 50%; border-width: 0 0 0 2px !important; }
+.match-pitch .halfway::after { content: ""; position: absolute; top: 50%; left: -1px; width: 14cqw; aspect-ratio: 1; border: 2px solid var(--line-strong); border-radius: 99px; translate: -50% -50%; }
+.match-pitch .box { top: 22%; bottom: 22%; width: 14%; }
+.match-pitch .box.left { left: 0; border-left: 0; }
+.match-pitch .box.right { right: 0; border-right: 0; }
+.pitch-man { position: absolute; left: var(--d); top: var(--x); display: flex; flex-direction: column; align-items: center; gap: 0.05rem; translate: -50% -50%; transition: left 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), top 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.35s, visibility 0.35s; animation: run-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 55ms); }
+@keyframes run-in { from { left: var(--goal); opacity: 0; } }
+.pitch-man.off { visibility: hidden; opacity: 0; }
+/* The shadow under each player. */
+.pitch-man::before { content: ""; position: absolute; top: clamp(1.6rem, 3.9cqw, 2.6rem); width: 80%; max-width: 3rem; height: 0.55rem; border-radius: 99px; background: #00000066; filter: blur(3px); }
+.pitch-man .face { position: relative; display: flex; width: clamp(1.9rem, 4.4cqw, 2.9rem); aspect-ratio: 1; align-items: center; justify-content: center; border: 3px solid var(--club); border-radius: 99px; background: #f4f6f8; color: #10151f; box-shadow: 0 0 0 1.5px #ffffffd9, 0 8px 14px -6px #000; transition: scale 0.2s; }
+.pitch-man .face img { width: 100%; height: 100%; border-radius: 99px; object-fit: cover; }
+.pitch-man .face b { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; }
+.pitch-man .face i { position: absolute; right: -0.35rem; bottom: -0.2rem; min-width: 1.15rem; padding: 0 0.2rem; border: 1.5px solid #fff; border-radius: 99px; font-style: normal; font-size: 0.65rem; font-weight: 800; line-height: 1rem; text-align: center; }
+.pitch-man .face u { position: absolute; top: -0.35rem; left: -0.5rem; padding: 0 0.25rem; border-radius: 0.3rem; background: #3ecf8e; color: #06130d; font-size: 0.62rem; font-weight: 800; text-decoration: none; }
+.pitch-man .who { max-width: 10cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.05rem 0.4rem; border-radius: 99px; color: var(--foreground); font-size: clamp(0.6rem, 1.2cqw, 0.76rem); font-weight: 600; }
+.pitch-man .who i { margin-left: 0.25rem; font-style: normal; color: var(--brand); }
+.pitch-man:hover, .pitch-man:focus-visible { z-index: 1500 !important; }
+.pitch-man:hover .face, .pitch-man:focus-visible .face { scale: 1.18; }
+.cromo { position: absolute; bottom: calc(100% + 0.4rem); left: 50%; display: none; width: 11rem; flex-direction: column; align-items: center; gap: 0.2rem; translate: -50% 0; padding: 0.7rem 0.6rem; border: 2px solid #d9b45a; border-radius: 0.9rem 0.9rem 1.6rem 1.6rem; background: #10151f; color: #cbd3e1; text-align: center; box-shadow: 0 18px 30px -14px #000; }
+.cromo img { width: 4.5rem; height: 4.5rem; border-radius: 99px; background: #ffffff14; object-fit: cover; }
+.cromo b { font-family: var(--font-sport), sans-serif; font-size: 1.15rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; color: #f3d58a; }
+.cromo small { font-size: 0.68rem; }
+.cromo em { font-style: normal; font-size: 0.7rem; font-weight: 700; color: #fff; }
+.pitch-man.below .cromo { top: calc(100% + 0.4rem); bottom: auto; }
+.pitch-man.from-left .cromo { left: 0; translate: 0 0; }
+.pitch-man.from-right .cromo { right: 0; left: auto; translate: 0 0; }
+.pitch-man:hover .cromo, .pitch-man:focus-visible .cromo { display: flex; }
+
+/* Narrow screens: a flat pitch standing up, home at the top. */
+@container (max-width: 40rem) {
+  .match-pitch .turf { aspect-ratio: 9 / 15; background: var(--surface-2); }
+  .match-pitch .turf > span { display: none; }
+  .pitch-man { left: var(--x); top: var(--d); animation: rise 0.5s backwards; }
+  .pitch-man .who { max-width: 22cqw; }
+  .pitch-man .face i { right: -0.6rem; bottom: -0.3rem; min-width: 0.9rem; font-size: 0.55rem; line-height: 0.8rem; }
+  .pitch-switch b, .pitch-switch em { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pitch-man { animation: none; transition: none; }
+}
+
+/* ── 6 · Player card ── */
+main .glass.player-card.player-card { max-width: 44rem; margin-inline: auto; border: 3px solid #d9b45a; border-radius: 1.6rem 1.6rem 3rem 3rem; text-align: center; box-shadow: 0 0 0 6px #10151f, 0 0 0 7px #d9b45a, 0 26px 50px -24px #000; background: linear-gradient(150deg, transparent 30%, rgba(255, 224, 150, 0.22) 45%, transparent 60%), linear-gradient(rgba(12, 16, 24, 0.7), rgba(12, 16, 24, 0.94)), url("/img/anfield.jpg") center / cover #10151f; }
+main .player-card h2 { font-family: var(--font-sport), sans-serif; font-size: 2.4rem; font-weight: 800; text-transform: uppercase; color: #f3d58a; }
+main .player-card div { justify-content: center; }
+main .player-card .grid { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+main .player-card img { margin-inline: auto; float: none; }
+main .player-card h2::before { display: none !important; }
+main .player-card > p { color: #cbd3e1 !important; }
+
+/* ── 7 · English club theme ── */
+html[data-club="1"] { --background: #efe7d3; --foreground: #16261d; --surface: #fbf6e8; --surface-2: #f6efdc; --surface-3: #ece3ca; --line: #ddd0ac; --line-strong: #c3b078; }
+html[data-club="1"] body { background: #efe7d3; }
+html[data-club="1"] main, html[data-club="1"] .club-head, html[data-club="1"] .peek-wrap { --brand: #14533a; --brand-strong: #0e3d2a; --brand-soft: #14533a1f; --home: #14533a; --away: #8c1d2f; }
+html[data-club="1"] .club-head, html[data-club="1"] .club-bar { background: #0f2e20; }
+html[data-club="1"] .club-head { border-bottom: 3px solid #c9a227; }
+html[data-club="1"] main :is(.glass, .dash-card, .kpi) { background-color: #fbf6e8; border-color: #ddd0ac; }
+html[data-club="1"] main :is(.btn-glow) { background: #14533a; color: #f6efdc; }
+html[data-club="1"] main .dash-title { color: #14533a; }
+html[data-club="1"] main .league-head { background: #0f2e20; box-shadow: inset 0 -3px 0 #c9a227; }

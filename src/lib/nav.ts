@@ -20,6 +20,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/", label: "Jogos", icon: "home" },
       { href: "/resumo", label: "Resumo do dia", icon: "news" },
+    ],
+  },
+  {
+    title: "Ao vivo",
+    accent: "46 158 117",
+    items: [
       { href: "/estatisticas/ao-vivo", label: "Ao vivo agora", icon: "live", live: true },
       { href: "/feed", label: "Em direto", icon: "broadcast", live: true },
       { href: "/vista", label: "Vista Dinâmica", icon: "layout" },

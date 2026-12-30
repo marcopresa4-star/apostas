@@ -18,7 +18,8 @@ export default async function JogadorPage({
   await requireAdmin();
   const params = await searchParams;
   const link = first(params.link).trim();
-  const playerId = link ? parseSofaPlayerId(link) : null;
+  // A bare number is an id of any length (the pitch links that way; old players have short ones).
+  const playerId = /^\d+$/.test(link) ? Number(link) : link ? parseSofaPlayerId(link) : null;
 
   return (
     <div data-wide>

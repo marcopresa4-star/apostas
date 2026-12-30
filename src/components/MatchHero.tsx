@@ -8,6 +8,9 @@ const hue = (name: string): number => {
   return h;
 };
 
+// Three letters, as on a broadcast.
+const code = (name: string): string => name.normalize("NFD").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+
 export default async function MatchHero({
   league,
   home,
@@ -40,6 +43,16 @@ export default async function MatchHero({
         } as React.CSSProperties
       }>
       <p className="hero-league">{league}</p>
+      {/* 1 · TV-style scorebug */}
+      <div className="scorebug" aria-hidden>
+        <i className="bug-home" />
+        <b>{code(home)}</b>
+        <span>{Math.round(chances.home * 100)}%</span>
+        <em>X {Math.round(chances.draw * 100)}%</em>
+        <span>{Math.round(chances.away * 100)}%</span>
+        <b>{code(away)}</b>
+        <i className="bug-away" />
+      </div>
       <div className="hero-teams">
         <div className="hero-team">
           <Crest name={home} size={88} />

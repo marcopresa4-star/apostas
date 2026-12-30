@@ -4,6 +4,7 @@
 const SCRAPER = process.env.SOFASCORE_SCRAPER_URL ?? "http://127.0.0.1:9323";
 
 export interface LineupPlayer {
+  id: number | null;
   name: string;
   pos: string;
   num: number | null;
@@ -49,6 +50,7 @@ function sideOf(body: unknown, side: string): LineupSide | null {
         if (!name) return [];
         return [
           {
+            id: numOf((row.player as { id?: unknown } | null)?.id),
             name,
             pos: typeof row.position === "string" ? row.position : "",
             num: numOf(row.shirtNumber) ?? numOf(row.jerseyNumber),

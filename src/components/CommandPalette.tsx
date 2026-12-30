@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon, { type IconName } from "@/components/Icon";
 import { NAV_GROUPS } from "@/lib/nav";
-import { toggleTheme } from "@/lib/prefs";
+import { toggleClub, toggleTheme } from "@/lib/prefs";
 
 interface Entry {
   label: string;
@@ -19,6 +19,7 @@ const ENTRIES: Entry[] = [
   ...NAV_GROUPS.flatMap((g) =>
     g.items.map<Entry>((it) => ({ label: it.label, hint: g.title, icon: it.icon, run: (go) => go(it.href) })),
   ),
+  { label: "Tema clube inglês (ligar / desligar)", hint: "Ação", icon: "sun", run: () => toggleClub() },
   { label: "Mudar tema (escuro / claro)", hint: "Ação", icon: "sun", run: () => toggleTheme() },
 ];
 

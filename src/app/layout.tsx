@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Geist_Mono, Space_Grotesk, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
+// Design experiments on trial: one numbered block each, easy to drop.
+import "./experiencias.css";
 import { PREFS_SCRIPT } from "@/lib/prefs";
 
 const inter = Inter({
