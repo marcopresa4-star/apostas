@@ -39,7 +39,6 @@
 // or agents through its REST API on :9377, with VNC login and session
 // isolation — heavier than needed here.
 
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 
@@ -243,44 +242,12 @@ function systemChromePath() {
   }) ?? null;
 }
 
-// macOS CoreText pops a system dialog to download every missing CJK system
-// font (STHeiti, Kaiti SC, ...) that Chromium's stealth font probe touches.
-// Turn off font auto-activation for CloakBrowser's bundles so the OS silently
-// falls back instead of prompting (does not download or install anything).
-// Best-effort: no-op off macOS or without python3.
-function disableMacFontAutoDownload() {
-  if (process.platform !== "darwin") return;
-  const code = `
-import ctypes
-try:
-  ct = ctypes.CDLL('/System/Library/Frameworks/CoreText.framework/CoreText')
-  cf = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
-  cf.CFStringCreateWithCString.argtypes=[ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
-  cf.CFStringCreateWithCString.restype=ctypes.c_void_p
-  ct.CTFontManagerSetAutoActivationSetting.argtypes=[ctypes.c_void_p, ctypes.c_uint32]
-  for bid in (b'io.ungoogled-software.ungoogled-chromium',
-              b'io.ungoogled-software.ungoogled-chromium.helper',
-              b'io.ungoogled-software.ungoogled-chromium.helper.renderer',
-              b'io.ungoogled-software.ungoogled-chromium.framework.AlertNotificationService'):
-    ref = cf.CFStringCreateWithCString(None, bid, 0x08000100)
-    ct.CTFontManagerSetAutoActivationSetting(ref, 1)
-except Exception:
-  pass
-`;
-  try {
-    spawnSync("python3", ["-c", code], { stdio: "ignore", timeout: 5000 });
-  } catch {
-    // Cosmetic only; never block the scraper.
-  }
-}
-
 async function launch() {
   const choice = (process.env.SOFASCORE_BROWSER ?? "").toLowerCase();
   const chromePath = systemChromePath();
   let cloakError = null;
   if (choice !== "chrome") {
     try {
-      disableMacFontAutoDownload();
       const { launchPersistentContext } = await import("cloakbrowser");
       ctx = await launchPersistentContext({
         userDataDir: "./.cloak-profile",
@@ -314,6 +281,58 @@ async function launch() {
       ignoreDefaultArgs: ["--enable-automation"],
       args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"],
     });
+  }
+  // SofaScore's CSS and Chromium's fallback table name downloadable macOS CJK
+  // fonts (STHeiti, Kaiti SC, Yuanti SC, HanziPen SC, Libian SC, Lantinghei
+  // SC, Hannotate SC, ...). Whenever a rendered page asks for them, CoreText
+  // pops a system dialog "download font ...". Force a local font on every
+  // element and alias those families to Arial so CoreText is never asked.
+  const fontCss = [
+    `*{font-family:Arial,Helvetica,sans-serif!important}`,
+    ...[
+      "STHeiti", "STHeiti Light", "STHeiti Medium", "Heiti SC", "Heiti TC",
+      "PingFang SC", "PingFang TC", "Songti SC", "Songti TC", "STSong",
+      "STFangsong", "STKaiti", "Kaiti SC", "Kaiti TC", "Yuanti SC", "Yuanti TC",
+      "HanziPen SC", "HanziPen TC", "Libian SC", "Libian TC", "Lantinghei SC",
+      "Lantinghei TC", "Hannotate SC", "Hannotate TC", "Weibei SC", "Weibei TC",
+      "Wawati SC", "Wawati TC", "Xingkai SC", "Xingkai TC", "Baoli SC", "Baoli TC",
+      "Yuppy SC", "Yuppy TC", "LiSong Pro", "LiHei Pro", "Hiragino Sans",
+      "Hiragino Sans GB", "Hiragino Mincho ProN", "Osaka", "Apple SD Gothic Neo",
+      "AppleGothic", "AppleMyungjo", "Nanum Gothic", "Malgun Gothic", "SimSun",
+      "SimHei", "Microsoft YaHei", "MS Gothic", "Yu Gothic", "Meiryo",
+    ].map((f) => `@font-face{font-family:"${f}";src:local("Arial"),local("Helvetica")}`),
+  ].join("\n");
+  const injectFontCss = () => {
+    if (!document.documentElement || document.getElementById("__tl-nofonts")) return;
+    const style = document.createElement("style");
+    style.id = "__tl-nofonts";
+    style.textContent = fontCss;
+    document.documentElement.appendChild(style);
+  };
+  try {
+    await ctx.addInitScript(injectFontCss);
+  } catch {
+    // Fallback below (route HTML injection) still applies.
+  }
+  // Inject the style at the top of every SofaScore HTML document, before its
+  // own CSS can ask CoreText for a downloadable font.
+  try {
+    await ctx.route(/^https:\/\/www\.sofascore\.com\//, async (route) => {
+      if (route.request().resourceType() !== "document") return route.continue();
+      try {
+        const response = await route.fetch();
+        const html = await response.text();
+        const style = `<style id="__tl-nofonts">${fontCss}</style>`;
+        const body = /<head[^>]*>/i.test(html)
+          ? html.replace(/<head[^>]*>/i, (m) => m + style)
+          : style + html;
+        await route.fulfill({ response, body });
+      } catch {
+        await route.continue().catch(() => {});
+      }
+    });
+  } catch {
+    // Optional extra safety.
   }
   page = null;
   // Never accumulate tabs (a past bug reopened hundreds of session tabs and
