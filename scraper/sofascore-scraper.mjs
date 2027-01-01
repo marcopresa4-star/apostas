@@ -39,7 +39,6 @@
 // or agents through its REST API on :9377, with VNC login and session
 // isolation — heavier than needed here.
 
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 
@@ -222,10 +221,10 @@ let lastRestartAt = null;
 let lastBrowserError = null;
 
 // CloakBrowser (latest build with a free license key) is the default headless
-// reader and the one that survives Cloudflare best. If it cannot launch, fall
-// back to the installed Chrome (visible window: headless Chrome gets blocked).
-// SOFASCORE_BROWSER=chrome skips CloakBrowser; SOFASCORE_CHROME_PATH points at
-// a specific Chrome binary.
+// reader and the one that survives Cloudflare best. Chrome is only used when
+// explicitly requested with SOFASCORE_BROWSER=chrome (it needs a visible
+// window: headless Chrome gets blocked); SOFASCORE_CHROME_PATH points at a
+// specific Chrome binary.
 function systemChromePath() {
   const candidates = [
     process.env.SOFASCORE_CHROME_PATH,
@@ -243,53 +242,12 @@ function systemChromePath() {
   }) ?? null;
 }
 
-// macOS CoreText otherwise shows a system dialog asking to download missing
-// CJK fonts (STHeiti/Osaka) whenever Chromium probes font fallbacks (the
-// stealth font-spoofing does). Turn off auto-activation for CloakBrowser's
-// bundles so the OS silently falls back instead of prompting. Best-effort:
-// no-op on other platforms or when python3 is unavailable.
-function disableMacFontAutoDownload() {
-  if (process.platform !== "darwin") return;
-  const code = `
-import ctypes
-try:
-  ct = ctypes.CDLL('/System/Library/Frameworks/CoreText.framework/CoreText')
-  cf = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
-  cf.CFStringCreateWithCString.argtypes=[ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
-  cf.CFStringCreateWithCString.restype=ctypes.c_void_p
-  ct.CTFontManagerSetAutoActivationSetting.argtypes=[ctypes.c_void_p, ctypes.c_uint32]
-  for bid in (b'io.ungoogled-software.ungoogled-chromium',
-              b'io.ungoogled-software.ungoogled-chromium.helper',
-              b'io.ungoogled-software.ungoogled-chromium.helper.renderer'):
-    ref = cf.CFStringCreateWithCString(None, bid, 0x08000100)
-    ct.CTFontManagerSetAutoActivationSetting(ref, 1)
-except Exception:
-  pass
-`;
-  try {
-    spawnSync("python3", ["-c", code], { stdio: "ignore", timeout: 5000 });
-  } catch {
-    // Optional cosmetic fix only; never block the scraper.
-  }
-}
-
-function hasCloakLicense() {
-  if ((process.env.CLOAKBROWSER_LICENSE_KEY ?? "").trim()) return true;
-  try {
-    return fs.existsSync(`${process.env.HOME ?? ""}/.cloakbrowser/license.key`);
-  } catch {
-    return false;
-  }
-}
-
 async function launch() {
   const choice = (process.env.SOFASCORE_BROWSER ?? "").toLowerCase();
   const chromePath = systemChromePath();
-  const licensed = hasCloakLicense();
   let cloakError = null;
   if (choice !== "chrome") {
     try {
-      disableMacFontAutoDownload();
       const { launchPersistentContext } = await import("cloakbrowser");
       ctx = await launchPersistentContext({
         userDataDir: "./.cloak-profile",
@@ -301,14 +259,7 @@ async function launch() {
         // Fixed fingerprint: every restart with a fresh random seed looks like a
         // new device from the same IP (bot-like). A stable seed reads as a
         // returning visitor. Override with SOFASCORE_FINGERPRINT if ever needed.
-        args: [
-          `--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`,
-          // macOS otherwise pops a system dialog to download missing CJK
-          // system fonts (STHeiti/Osaka) when a page probes font fallbacks
-          // (CloakBrowser spoofs the font list). Blocking remote font support
-          // stops Chromium from asking CoreText to auto-download them.
-          "--disable-remote-fonts",
-        ],
+        args: [`--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`],
       });
     } catch (err) {
       // CloakBrowser only by default: never silently fall back to a visible
@@ -330,53 +281,6 @@ async function launch() {
       ignoreDefaultArgs: ["--enable-automation"],
       args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"],
     });
-  }
-  // Also alias the CJK system fonts the pages probe to a local font, so
-  // macOS never offers to download STHeiti/Osaka on the user's desktop.
-  try {
-    await ctx.addInitScript(() => {
-      const families = [
-        "STHeiti",
-        "STHeiti Light",
-        "STHeiti Medium",
-        "Heiti SC",
-        "PingFang SC",
-        "Songti SC",
-        "STSong",
-        "STFangsong",
-        "STKaiti",
-        "Kaiti SC",
-        "Osaka",
-        "Hiragino Sans",
-        "Hiragino Sans GB",
-        "Hiragino Mincho ProN",
-        "Apple SD Gothic Neo",
-        "AppleGothic",
-        "AppleMyungjo",
-        "Nanum Gothic",
-        "Malgun Gothic",
-        "SimSun",
-        "SimHei",
-        "Microsoft YaHei",
-        "MS Gothic",
-        "Yu Gothic",
-        "Meiryo",
-      ];
-      const css = families
-        .map((f) => `@font-face{font-family:"${f}";src:local("Arial"),local("Helvetica")}`)
-        .join("\n");
-      const inject = () => {
-        if (!document.documentElement || document.getElementById("__tl-nofontdl")) return;
-        const style = document.createElement("style");
-        style.id = "__tl-nofontdl";
-        style.textContent = css;
-        document.documentElement.appendChild(style);
-      };
-      if (document.documentElement) inject();
-      else document.addEventListener("DOMContentLoaded", inject, { once: true });
-    });
-  } catch {
-    // Older contexts without addInitScript: the launch flag still applies.
   }
   page = null;
   // Never accumulate tabs (a past bug reopened hundreds of session tabs and
