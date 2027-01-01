@@ -242,9 +242,19 @@ function systemChromePath() {
   }) ?? null;
 }
 
+function hasCloakLicense() {
+  if ((process.env.CLOAKBROWSER_LICENSE_KEY ?? "").trim()) return true;
+  try {
+    return fs.existsSync(`${process.env.HOME ?? ""}/.cloakbrowser/license.key`);
+  } catch {
+    return false;
+  }
+}
+
 async function launch() {
   const choice = (process.env.SOFASCORE_BROWSER ?? "").toLowerCase();
   const chromePath = systemChromePath();
+  const licensed = hasCloakLicense();
   let cloakError = null;
   if (choice !== "chrome") {
     try {
@@ -271,7 +281,10 @@ async function launch() {
     } catch (err) {
       cloakError = err;
       lastBrowserError = String(err?.message ?? err).slice(0, 200);
-      if (choice === "cloak" || !chromePath) throw err;
+      // With a saved license, never silently pop up a visible Chrome window
+      // just because the free seat is still cooling down after a restart:
+      // wait (the background warm-up retries) and use CloakBrowser only.
+      if (choice === "cloak" || licensed || !chromePath) throw err;
       console.warn(`[sofascore-scraper] CloakBrowser indisponível (${lastBrowserError}); a usar Chrome visível.`);
     }
   }
@@ -919,7 +932,21 @@ server.listen(PORT, "127.0.0.1", () => {
 
 // Warm up in the background so the first /event call is fast. A visible
 // window opens on first run: that is where a Cloudflare check is solved once.
-ensureBrowser().catch((err) => {
-  launchError = err;
-  console.error("[sofascore-scraper] browser failed to start:", err?.message ?? err);
-});
+// If the CloakBrowser free seat is still cooling down (4 min after a hard
+// stop), retry in the background instead of falling back to visible Chrome.
+let warmAttempts = 0;
+async function warmUp() {
+  try {
+    await ensureBrowser();
+    launchError = null;
+  } catch (err) {
+    launchError = err;
+    lastBrowserError = String(err?.message ?? err).slice(0, 200);
+    console.error("[sofascore-scraper] browser failed to start:", err?.message ?? err);
+    if (/session limit/i.test(String(err?.message ?? err)) && warmAttempts < 24) {
+      warmAttempts += 1;
+      setTimeout(() => void warmUp(), 15_000);
+    }
+  }
+}
+void warmUp();
