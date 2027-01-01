@@ -39,6 +39,7 @@
 // or agents through its REST API on :9377, with VNC login and session
 // isolation — heavier than needed here.
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 
@@ -242,6 +243,36 @@ function systemChromePath() {
   }) ?? null;
 }
 
+// macOS CoreText otherwise shows a system dialog asking to download missing
+// CJK fonts (STHeiti/Osaka) whenever Chromium probes font fallbacks (the
+// stealth font-spoofing does). Turn off auto-activation for CloakBrowser's
+// bundles so the OS silently falls back instead of prompting. Best-effort:
+// no-op on other platforms or when python3 is unavailable.
+function disableMacFontAutoDownload() {
+  if (process.platform !== "darwin") return;
+  const code = `
+import ctypes
+try:
+  ct = ctypes.CDLL('/System/Library/Frameworks/CoreText.framework/CoreText')
+  cf = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
+  cf.CFStringCreateWithCString.argtypes=[ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+  cf.CFStringCreateWithCString.restype=ctypes.c_void_p
+  ct.CTFontManagerSetAutoActivationSetting.argtypes=[ctypes.c_void_p, ctypes.c_uint32]
+  for bid in (b'io.ungoogled-software.ungoogled-chromium',
+              b'io.ungoogled-software.ungoogled-chromium.helper',
+              b'io.ungoogled-software.ungoogled-chromium.helper.renderer'):
+    ref = cf.CFStringCreateWithCString(None, bid, 0x08000100)
+    ct.CTFontManagerSetAutoActivationSetting(ref, 1)
+except Exception:
+  pass
+`;
+  try {
+    spawnSync("python3", ["-c", code], { stdio: "ignore", timeout: 5000 });
+  } catch {
+    // Optional cosmetic fix only; never block the scraper.
+  }
+}
+
 function hasCloakLicense() {
   if ((process.env.CLOAKBROWSER_LICENSE_KEY ?? "").trim()) return true;
   try {
@@ -258,6 +289,7 @@ async function launch() {
   let cloakError = null;
   if (choice !== "chrome") {
     try {
+      disableMacFontAutoDownload();
       const { launchPersistentContext } = await import("cloakbrowser");
       ctx = await launchPersistentContext({
         userDataDir: "./.cloak-profile",
