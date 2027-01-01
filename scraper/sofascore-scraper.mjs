@@ -39,6 +39,7 @@
 // or agents through its REST API on :9377, with VNC login and session
 // isolation — heavier than needed here.
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 
@@ -242,12 +243,44 @@ function systemChromePath() {
   }) ?? null;
 }
 
+// macOS CoreText pops a system dialog to download every missing CJK system
+// font (STHeiti, Kaiti SC, ...) that Chromium's stealth font probe touches.
+// Turn off font auto-activation for CloakBrowser's bundles so the OS silently
+// falls back instead of prompting (does not download or install anything).
+// Best-effort: no-op off macOS or without python3.
+function disableMacFontAutoDownload() {
+  if (process.platform !== "darwin") return;
+  const code = `
+import ctypes
+try:
+  ct = ctypes.CDLL('/System/Library/Frameworks/CoreText.framework/CoreText')
+  cf = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
+  cf.CFStringCreateWithCString.argtypes=[ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+  cf.CFStringCreateWithCString.restype=ctypes.c_void_p
+  ct.CTFontManagerSetAutoActivationSetting.argtypes=[ctypes.c_void_p, ctypes.c_uint32]
+  for bid in (b'io.ungoogled-software.ungoogled-chromium',
+              b'io.ungoogled-software.ungoogled-chromium.helper',
+              b'io.ungoogled-software.ungoogled-chromium.helper.renderer',
+              b'io.ungoogled-software.ungoogled-chromium.framework.AlertNotificationService'):
+    ref = cf.CFStringCreateWithCString(None, bid, 0x08000100)
+    ct.CTFontManagerSetAutoActivationSetting(ref, 1)
+except Exception:
+  pass
+`;
+  try {
+    spawnSync("python3", ["-c", code], { stdio: "ignore", timeout: 5000 });
+  } catch {
+    // Cosmetic only; never block the scraper.
+  }
+}
+
 async function launch() {
   const choice = (process.env.SOFASCORE_BROWSER ?? "").toLowerCase();
   const chromePath = systemChromePath();
   let cloakError = null;
   if (choice !== "chrome") {
     try {
+      disableMacFontAutoDownload();
       const { launchPersistentContext } = await import("cloakbrowser");
       ctx = await launchPersistentContext({
         userDataDir: "./.cloak-profile",
