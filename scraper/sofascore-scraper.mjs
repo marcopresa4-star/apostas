@@ -43,7 +43,10 @@ import fs from "node:fs";
 import http from "node:http";
 
 const PORT = Number(process.env.SOFASCORE_PORT ?? 9323);
-const WARM_URL = "https://www.sofascore.com/football";
+// Plain-text same-origin warm-up: proves clearance without rendering the
+// heavy SofaScore CSS, whose font stacks make macOS prompt to download CJK
+// system fonts (STHeiti/Osaka). The full site is only opened for live DOM.
+const WARM_URL = "https://www.sofascore.com/robots.txt";
 // Idle pool tabs park here instead of the heavy homepage: same origin (so the
 // captcha token in localStorage and the clearance cookies apply), but a static
 // document with no live trackers burning CPU all day. Falls back to the
@@ -293,11 +296,28 @@ async function launch() {
         "STHeiti",
         "STHeiti Light",
         "STHeiti Medium",
-        "Osaka",
+        "Heiti SC",
+        "PingFang SC",
+        "Songti SC",
+        "STSong",
         "STFangsong",
         "STKaiti",
+        "Kaiti SC",
+        "Osaka",
         "Hiragino Sans",
+        "Hiragino Sans GB",
         "Hiragino Mincho ProN",
+        "Apple SD Gothic Neo",
+        "AppleGothic",
+        "AppleMyungjo",
+        "Nanum Gothic",
+        "Malgun Gothic",
+        "SimSun",
+        "SimHei",
+        "Microsoft YaHei",
+        "MS Gothic",
+        "Yu Gothic",
+        "Meiryo",
       ];
       const css = families
         .map((f) => `@font-face{font-family:"${f}";src:local("Arial"),local("Helvetica")}`)
