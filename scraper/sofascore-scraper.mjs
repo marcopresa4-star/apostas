@@ -314,26 +314,6 @@ async function launch() {
   } catch {
     // Fallback below (route HTML injection) still applies.
   }
-  // Inject the style at the top of every SofaScore HTML document, before its
-  // own CSS can ask CoreText for a downloadable font.
-  try {
-    await ctx.route(/^https:\/\/www\.sofascore\.com\//, async (route) => {
-      if (route.request().resourceType() !== "document") return route.continue();
-      try {
-        const response = await route.fetch();
-        const html = await response.text();
-        const style = `<style id="__tl-nofonts">${fontCss}</style>`;
-        const body = /<head[^>]*>/i.test(html)
-          ? html.replace(/<head[^>]*>/i, (m) => m + style)
-          : style + html;
-        await route.fulfill({ response, body });
-      } catch {
-        await route.continue().catch(() => {});
-      }
-    });
-  } catch {
-    // Optional extra safety.
-  }
   page = null;
   // Never accumulate tabs (a past bug reopened hundreds of session tabs and
   // drowned the browser): one shared tab, everything else closed.
@@ -588,13 +568,15 @@ const server = http.createServer(async (req, res) => {
           err?.code === "notfound" ? { incidents: [] } : Promise.reject(err),
         ),
       ]);
-      // Displayed minute, straight from the rendered page. Needs the page on
-      // this event (one navigation per match; later polls reuse it). Never
-      // fatal: without it the app falls back to the API-derived minute.
-      // Skipped entirely in light mode.
+      // Displayed minute from the rendered match page is disabled by default:
+      // navigating to SofaScore match pages makes macOS prompt to download
+      // downloadable CJK fonts (STHeiti/Kaiti/etc.) via CoreText. Without it
+      // the app falls back to the API-derived minute. SOFASCORE_DOM_MINUTE=1
+      // re-enables the navigation for debugging.
+      const domMinuteEnabled = process.env.SOFASCORE_DOM_MINUTE === "1";
       let displayMinute = null;
       let domCandidates = [];
-      if (light) {
+      if (light || !domMinuteEnabled) {
         return send(res, 200, {
           event: eventBody?.event ?? eventBody,
           incidents: incidentsBody?.incidents ?? [],
@@ -610,15 +592,10 @@ const server = http.createServer(async (req, res) => {
         const pagePath = slug && custom ? `${slug}/${custom}` : slug || null;
         const teamNames = [ev?.homeTeam?.name, ev?.homeTeam?.shortName, ev?.awayTeam?.name, ev?.awayTeam?.shortName];
         await enqueue(async () => {
-          // Bounded well under the app's own 30s route timeout: a stuck page
-          // navigation must degrade to the API-derived minute, never 503 the
-          // whole reading. First polls navigate (~3s normally), later ones
-          // reuse the page and finish in milliseconds.
           await withTimeout(
             (async () => {
               const p = await ensureEventPage(id, pagePath);
               domCandidates = await domMinuteCandidates(p);
-              // Scoped scoreboard read first (exact), page-wide heuristics second.
               displayMinute = (await scoreboardMinute(p, teamNames)) ?? pickDisplayMinute(domCandidates);
             })(),
             20_000,
