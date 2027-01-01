@@ -279,13 +279,11 @@ async function launch() {
         ],
       });
     } catch (err) {
+      // CloakBrowser only by default: never silently fall back to a visible
+      // Chrome window. Chrome requires an explicit SOFASCORE_BROWSER=chrome.
       cloakError = err;
       lastBrowserError = String(err?.message ?? err).slice(0, 200);
-      // With a saved license, never silently pop up a visible Chrome window
-      // just because the free seat is still cooling down after a restart:
-      // wait (the background warm-up retries) and use CloakBrowser only.
-      if (choice === "cloak" || licensed || !chromePath) throw err;
-      console.warn(`[sofascore-scraper] CloakBrowser indisponível (${lastBrowserError}); a usar Chrome visível.`);
+      throw err;
     }
   }
   if (!ctx) {
