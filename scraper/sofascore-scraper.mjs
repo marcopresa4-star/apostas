@@ -256,7 +256,14 @@ async function launch() {
         // Fixed fingerprint: every restart with a fresh random seed looks like a
         // new device from the same IP (bot-like). A stable seed reads as a
         // returning visitor. Override with SOFASCORE_FINGERPRINT if ever needed.
-        args: [`--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`],
+        args: [
+          `--fingerprint=${process.env.SOFASCORE_FINGERPRINT ?? "424242"}`,
+          // macOS otherwise pops a system dialog to download missing CJK
+          // system fonts (STHeiti/Osaka) when a page probes font fallbacks
+          // (CloakBrowser spoofs the font list). Blocking remote font support
+          // stops Chromium from asking CoreText to auto-download them.
+          "--disable-remote-fonts",
+        ],
       });
     } catch (err) {
       cloakError = err;
@@ -277,6 +284,36 @@ async function launch() {
       ignoreDefaultArgs: ["--enable-automation"],
       args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"],
     });
+  }
+  // Also alias the CJK system fonts the pages probe to a local font, so
+  // macOS never offers to download STHeiti/Osaka on the user's desktop.
+  try {
+    await ctx.addInitScript(() => {
+      const families = [
+        "STHeiti",
+        "STHeiti Light",
+        "STHeiti Medium",
+        "Osaka",
+        "STFangsong",
+        "STKaiti",
+        "Hiragino Sans",
+        "Hiragino Mincho ProN",
+      ];
+      const css = families
+        .map((f) => `@font-face{font-family:"${f}";src:local("Arial"),local("Helvetica")}`)
+        .join("\n");
+      const inject = () => {
+        if (!document.documentElement || document.getElementById("__tl-nofontdl")) return;
+        const style = document.createElement("style");
+        style.id = "__tl-nofontdl";
+        style.textContent = css;
+        document.documentElement.appendChild(style);
+      };
+      if (document.documentElement) inject();
+      else document.addEventListener("DOMContentLoaded", inject, { once: true });
+    });
+  } catch {
+    // Older contexts without addInitScript: the launch flag still applies.
   }
   page = null;
   // Never accumulate tabs (a past bug reopened hundreds of session tabs and
